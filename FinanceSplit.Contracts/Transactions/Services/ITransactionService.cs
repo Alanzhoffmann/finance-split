@@ -20,6 +20,11 @@ public interface ITransactionService
         CancellationToken cancellationToken = default
     );
 
+    Task<TransactionDto?> UpdateRecurrenceAsync(
+        UpdateRecurrenceCommand command,
+        CancellationToken cancellationToken = default
+    );
+
     Task DeleteTransactionAsync(
         DeleteTransactionCommand command,
         CancellationToken cancellationToken = default

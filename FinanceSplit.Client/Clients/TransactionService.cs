@@ -65,9 +65,28 @@ internal partial class TransactionService(HttpClient client) : ITransactionServi
         response.EnsureSuccessStatusCode();
     }
 
+    public async Task<TransactionDto?> UpdateRecurrenceAsync(
+        UpdateRecurrenceCommand command,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var response = await client.PutAsJsonAsync(
+            $"api/transaction/recurring/{command.RecurrenceId}",
+            command,
+            TransactionSerializerContext.Default.UpdateRecurrenceCommand,
+            cancellationToken
+        );
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync(
+            TransactionSerializerContext.Default.TransactionDto,
+            cancellationToken
+        );
+    }
+
     [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
     [JsonSerializable(typeof(IReadOnlyList<TransactionDto>))]
     [JsonSerializable(typeof(CreateTransactionCommand))]
     [JsonSerializable(typeof(UpdateTransactionCommand))]
+    [JsonSerializable(typeof(UpdateRecurrenceCommand))]
     partial class TransactionSerializerContext : JsonSerializerContext;
 }

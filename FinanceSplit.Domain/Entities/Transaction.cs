@@ -12,6 +12,7 @@ public class Transaction : BaseEntity, ISharedAmount
     private List<Person> _sharedWith = [];
     private SplitType _splitType = SplitType.Even;
     private Goal? _goal;
+    private Recurrence? _recurrence;
 
     public required string Name
     {
@@ -49,7 +50,11 @@ public class Transaction : BaseEntity, ISharedAmount
         init => _sharedWith = [.. value];
     }
 
-    public Recurrence? Recurrence { get; init; }
+    public Recurrence? Recurrence
+    {
+        get => _recurrence;
+        init => _recurrence = value;
+    }
     public Goal? Goal
     {
         get => _goal;
@@ -82,6 +87,14 @@ public class Transaction : BaseEntity, ISharedAmount
         }
 
         _sharedWith = sharedWith;
+    }
+
+    public void UpdateRecurrence(Recurrence? recurrence)
+    {
+        if (recurrence?.Id != Recurrence?.Id)
+        {
+            _recurrence = recurrence;
+        }
     }
 
     public void UpdateGoal(Goal? goal)

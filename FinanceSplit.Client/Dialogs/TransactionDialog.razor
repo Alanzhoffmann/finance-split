@@ -1,4 +1,6 @@
-﻿<MudDialog>
+﻿@using FinanceSplit.Client.ViewModels
+
+<MudDialog>
     <TitleContent>
         <MudText Typo="Typo.h5">@Title</MudText>
     </TitleContent>
@@ -11,12 +13,33 @@
             <SplitTypeSelect @bind-Value="@ViewModel.SplitType" />
             <PersonSelect Label="Shared with"
                           HelperText="Who should be paying for this transaction"
-                          MultiSelection="@ViewModel.AllowMultiselect" 
+                          MultiSelection="@ViewModel.AllowMultiselect"
                           Value="@ViewModel.SharedWith.FirstOrDefault()"
                           ValueChanged="@(person => ViewModel.SharedWith = person is not null ? [person] : [])"
                           SelectedValues="@ViewModel.SharedWith"
                           SelectedValuesChanged="@(values => ViewModel.SharedWith = values?.ToList() ?? [])" />
             <GoalSelect @bind-Value="ViewModel.Goal" />
+            <MudCheckBox Label="Is recurring" @bind-Value="ViewModel.IsRecurring" />
+
+            @if (ViewModel.IsRecurring)
+            {
+                <MudSelect Label="Recurrence type" @bind-Value="@ViewModel.RecurrenceType" For="@(() => ViewModel.RecurrenceType)">
+                    @foreach (var type in TransactionViewModel.RecurrenceTypes)
+                    {
+                        <MudSelectItem Value="type.Value">@type.Name</MudSelectItem>
+                    }
+                </MudSelect>
+                
+                if (ViewModel.IsRecurringNumberOfTimes)
+                {
+                    <MudNumericField Label="Number of times" @bind-Value="ViewModel.NumberOfRecurrences" />
+                }
+            
+                if (ViewModel.IsRecurringPeriodOfTime)
+                {
+                    <MonthDatePicker Label="Last month" MinMonth="ViewModel.Month" @bind-Month="ViewModel.LastMonth" />
+                }
+            }
         </MudStack>
     </DialogContent>
     <DialogActions>
