@@ -9,5 +9,20 @@ public record CreateTransactionCommand(
     Guid PaidByPersonId,
     SplitType SplitType,
     IReadOnlyCollection<Guid> SharedWithIds,
-    Guid? GoalId
+    Guid? GoalId,
+    SplitTransactionSetup? SplitSetup = null,
+    RecurrenceTransactionSetup? RecurrenceSetup = null
 );
+
+public record SplitTransactionSetup(int NumberOfInstallments);
+
+public record RecurrenceTransactionSetup(
+    int? NumberOfRecurrences = null,
+    DateOnly? LastMonth = null
+)
+{
+    public RecurrenceType Type =>
+        NumberOfRecurrences is not null ? RecurrenceType.NumberOfTimes
+        : LastMonth is not null ? RecurrenceType.PeriodOfTime
+        : RecurrenceType.Forever;
+}
