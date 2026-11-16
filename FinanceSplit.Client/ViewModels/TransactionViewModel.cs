@@ -66,51 +66,48 @@ public partial class TransactionViewModel(
 
     public bool AllowMultiselect => SplitType is not SplitType.None;
 
-    public CreateTransactionCommand CreateCommand
+    public CreateTransactionCommand GetCreateCommand()
     {
-        get
+        if (SplitType is SplitType.None && SharedWith.Count > 1)
         {
-            if (SplitType is SplitType.None && SharedWith.Count > 1)
-            {
-                SharedWith = [SharedWith.First()];
-            }
-
-            return new CreateTransactionCommand(
-                Name ?? throw new NullReferenceException("Name is null"),
-                Month ?? throw new NullReferenceException("Month is null"),
-                Amount,
-                PaidByPerson?.Id ?? throw new NullReferenceException("PaidByPerson is null"),
-                SplitType,
-                [.. SharedWith.Select(p => p.Id)],
-                Goal?.Id
-            );
+            SharedWith = [SharedWith.First()];
         }
+
+        return new CreateTransactionCommand(
+            Name ?? throw new NullReferenceException("Name is null"),
+            Month ?? throw new NullReferenceException("Month is null"),
+            Amount,
+            PaidByPerson?.Id ?? throw new NullReferenceException("PaidByPerson is null"),
+            SplitType,
+            [.. SharedWith.Select(p => p.Id)],
+            Goal?.Id
+        );
     }
 
-    public UpdateTransactionCommand UpdateCommand
+    public UpdateTransactionCommand GetUpdateCommand()
     {
-        get
-        {
-            var createCommand = CreateCommand;
-            return new UpdateTransactionCommand(
-                Id ?? throw new NullReferenceException("Id is null"),
-                createCommand.Name,
-                createCommand.Date,
-                createCommand.Value,
-                createCommand.PaidByPersonId,
-                createCommand.SplitType,
-                createCommand.SharedWithIds,
-                createCommand.GoalId
-            );
-        }
+        var createCommand = GetCreateCommand();
+        return new UpdateTransactionCommand(
+            Id ?? throw new NullReferenceException("Id is null"),
+            createCommand.Name,
+            createCommand.Date,
+            createCommand.Value,
+            createCommand.PaidByPersonId,
+            createCommand.SplitType,
+            createCommand.SharedWithIds,
+            createCommand.GoalId
+        );
     }
 
     public async Task<TransactionDto?> SaveTransactionAsync(
         CancellationToken cancellationToken = default
     ) =>
         !IsEditing
-            ? await transactionService.CreateTransactionAsync(CreateCommand, cancellationToken)
-            : await transactionService.UpdateTransactionAsync(UpdateCommand, cancellationToken);
+            ? await transactionService.CreateTransactionAsync(GetCreateCommand(), cancellationToken)
+            : await transactionService.UpdateTransactionAsync(
+                GetUpdateCommand(),
+                cancellationToken
+            );
 
     partial void OnSplitTypeChanged(SplitType value)
     {

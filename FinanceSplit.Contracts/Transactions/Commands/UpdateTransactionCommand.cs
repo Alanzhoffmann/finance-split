@@ -11,5 +11,7 @@ public record UpdateTransactionCommand(
     Guid PaidByPersonId,
     SplitType SplitType,
     IReadOnlyCollection<Guid> SharedWithIds,
-    Guid? GoalId
+    Guid? GoalId,
+    SplitTransactionSetup? SplitSetup = null,
+    RecurrenceTransactionSetup? RecurrenceSetup = null
 );
