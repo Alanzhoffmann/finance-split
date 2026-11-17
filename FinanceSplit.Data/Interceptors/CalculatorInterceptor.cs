@@ -56,6 +56,7 @@ internal partial class CalculatorInterceptor(
             (_, EntityState.Unchanged or EntityState.Detached) => [],
             (IncomeRecord i, EntityState.Deleted) => [new IncomeRecordDeleted(i.Month)],
             (IncomeRecord i, _) => [new IncomeRecordChanged(i.Month)],
+            (Recurrence r, _) => [new RecurrenceChanged(r.Month)],
             (Transaction t, _) => [new TransactionChanged(t.Month)],
             (_, _) => [],
         };
