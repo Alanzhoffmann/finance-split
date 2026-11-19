@@ -37,7 +37,7 @@ internal class TransactionService(AppDbContext context, TimeProvider timeProvide
         var newTransaction = new Transaction
         {
             Name = command.Name,
-            Month = command.Date,
+            Month = command.Month,
             Value = command.Value,
             PaidBy = paidByPerson,
             SplitType = command.SplitType,
@@ -50,7 +50,7 @@ internal class TransactionService(AppDbContext context, TimeProvider timeProvide
             newTransaction = new Recurrence
             {
                 Name = command.Name,
-                Month = command.Date,
+                Month = command.Month,
                 Value = command.Value,
                 PaidBy = paidByPerson,
                 SplitType = command.SplitType,
@@ -84,6 +84,54 @@ internal class TransactionService(AppDbContext context, TimeProvider timeProvide
         var transaction = await context
             .Transactions.Include(t => t.Goal)
             .FirstOrDefaultAsync(t => t.Id == command.Id, cancellationToken);
+        ;
+        if (command.RecurrenceSetup is { } recurrenceOptions)
+        {
+            if (transaction is not Recurrence recurrence)
+            {
+                return null;
+            }
+
+            if (recurrenceOptions.UpdateRecurrence is UpdateRecurrence.Transaction)
+            {
+                transaction = recurrence.GetTransactionForMonth(command.Month);
+                if (transaction is null)
+                {
+                    return null;
+                }
+
+                if (transaction.Id == default)
+                {
+                    context.Add(transaction);
+                }
+            }
+            else if (recurrenceOptions.UpdateRecurrence is UpdateRecurrence.Future)
+            {
+                recurrence.EndRecurrence(command.Month);
+
+                var (paidByPerson, sharedWith) = await GetPeopleForTransaction(
+                    command.PaidByPersonId,
+                    command.SharedWithIds,
+                    cancellationToken
+                );
+
+                transaction = new Recurrence
+                {
+                    Name = command.Name,
+                    Month = command.Month,
+                    Value = command.Value,
+                    PaidBy = paidByPerson,
+                    SplitType = command.SplitType,
+                    SharedWith = sharedWith,
+                    NumberOfRecurrences = recurrenceOptions.NumberOfRecurrences,
+                    LastMonth = recurrenceOptions.LastMonth,
+                    Type = recurrenceOptions.Type,
+                };
+
+                context.Transactions.Add(transaction);
+            }
+        }
+
         if (transaction is null)
         {
             return null;
@@ -113,7 +161,7 @@ internal class TransactionService(AppDbContext context, TimeProvider timeProvide
             transaction.UpdateGoal(goal);
         }
 
-        transaction.Update(command.Name, command.Date, command.Value, command.SplitType);
+        transaction.Update(command.Name, command.Month, command.Value, command.SplitType);
 
         await context.SaveChangesAsync(cancellationToken);
 
