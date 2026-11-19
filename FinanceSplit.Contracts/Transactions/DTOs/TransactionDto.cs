@@ -12,7 +12,15 @@ public record TransactionDto(
     SplitType SplitType,
     PersonListDto PaidBy,
     IReadOnlyList<TransactionShareDto> SharedWith,
-    GoalListDto? Goal
+    GoalListDto? Goal,
+    RecurrenceDto? Recurrence = null
 );
 
 public record TransactionShareDto(PersonListDto Person, decimal Amount);
+
+public record RecurrenceDto(
+    Guid RecurrenceId,
+    RecurrenceType Type,
+    int? NumberOfRecurrences,
+    DateOnly? LastMonth
+);

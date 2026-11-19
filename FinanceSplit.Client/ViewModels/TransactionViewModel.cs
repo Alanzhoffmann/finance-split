@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using CommunityToolkit.Mvvm.ComponentModel;
+using FinanceSplit.Client.Interfaces;
 using FinanceSplit.Contracts.Goals.DTOs;
 using FinanceSplit.Contracts.People.DTOs;
 using FinanceSplit.Contracts.People.Services;
@@ -13,7 +14,8 @@ namespace FinanceSplit.Client.ViewModels;
 
 public partial class TransactionViewModel(
     IPersonService personService,
-    ITransactionService transactionService
+    ITransactionService transactionService,
+    ITransactionDialogService dialogService
 ) : ObservableObject
 {
     public async Task InitAsync(TransactionDto? transaction = null)
@@ -30,6 +32,13 @@ public partial class TransactionViewModel(
             PaidByPerson = transaction.PaidBy;
             SharedWith = [.. transaction.SharedWith.Select(p => p.Person)];
             Goal = transaction.Goal;
+            if (transaction.Recurrence is not null)
+            {
+                IsRecurring = true;
+                RecurrenceType = transaction.Recurrence.Type;
+                NumberOfRecurrences = transaction.Recurrence.NumberOfRecurrences ?? 0;
+                LastMonth = transaction.Recurrence.LastMonth;
+            }
         }
         else
         {
@@ -110,13 +119,31 @@ public partial class TransactionViewModel(
         );
     }
 
-    public UpdateTransactionCommand GetUpdateCommand()
+    public async Task<UpdateTransactionCommand?> GetUpdateCommandAsync()
     {
         var createCommand = GetCreateCommand();
+
+        if (createCommand.RecurrenceSetup is not null)
+        {
+            var updateRecurrence = await dialogService.GetRecurrenceUpdateTypeAsync();
+            if (updateRecurrence is null)
+            {
+                return null;
+            }
+
+            createCommand = createCommand with
+            {
+                RecurrenceSetup = createCommand.RecurrenceSetup with
+                {
+                    UpdateRecurrence = updateRecurrence,
+                },
+            };
+        }
+
         return new UpdateTransactionCommand(
             Id ?? throw new NullReferenceException("Id is null"),
             createCommand.Name,
-            createCommand.Date,
+            createCommand.Month,
             createCommand.Value,
             createCommand.PaidByPersonId,
             createCommand.SplitType,
@@ -129,13 +156,26 @@ public partial class TransactionViewModel(
 
     public async Task<TransactionDto?> SaveTransactionAsync(
         CancellationToken cancellationToken = default
-    ) =>
-        !IsEditing
-            ? await transactionService.CreateTransactionAsync(GetCreateCommand(), cancellationToken)
-            : await transactionService.UpdateTransactionAsync(
-                GetUpdateCommand(),
+    )
+    {
+        if (!IsEditing)
+        {
+            return await transactionService.CreateTransactionAsync(
+                GetCreateCommand(),
                 cancellationToken
             );
+        }
+        else
+        {
+            var command = await GetUpdateCommandAsync();
+            if (command is null)
+            {
+                return null;
+            }
+
+            return await transactionService.UpdateTransactionAsync(command, cancellationToken);
+        }
+    }
 
     partial void OnSplitTypeChanged(SplitType value)
     {
