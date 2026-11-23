@@ -1,5 +1,6 @@
 ﻿using FinanceSplit.Contracts.Transactions.Commands;
 using FinanceSplit.Contracts.Transactions.DTOs;
+using FinanceSplit.Contracts.Transactions.Enums;
 using FinanceSplit.Contracts.Transactions.Services;
 using FinanceSplit.Domain.Entities;
 using FinanceSplit.Domain.Mappers;
@@ -34,20 +35,8 @@ internal class TransactionService(AppDbContext context, TimeProvider timeProvide
             ? await context.Goals.FindAsync([command.GoalId.Value], cancellationToken)
             : null;
 
-        var newTransaction = new Transaction
-        {
-            Name = command.Name,
-            Month = command.Month,
-            Value = command.Value,
-            PaidBy = paidByPerson,
-            SplitType = command.SplitType,
-            SharedWith = sharedWith,
-            Goal = goal,
-        };
-
-        if (command.RecurrenceSetup is { } recurrenceSetup)
-        {
-            newTransaction = new Recurrence
+        var newTransaction = command.RecurrenceSetup is { } recurrenceSetup
+            ? new Recurrence
             {
                 Name = command.Name,
                 Month = command.Month,
@@ -58,16 +47,16 @@ internal class TransactionService(AppDbContext context, TimeProvider timeProvide
                 NumberOfRecurrences = recurrenceSetup.NumberOfRecurrences,
                 LastMonth = recurrenceSetup.LastMonth,
                 Type = recurrenceSetup.Type,
+            }
+            : new Transaction
+            {
+                Name = command.Name,
+                Month = command.Month,
+                Value = command.Value,
+                PaidBy = paidByPerson,
+                SplitType = command.SplitType,
+                SharedWith = sharedWith,
             };
-        }
-
-        if (command.SplitSetup is { } splitSetup)
-        {
-            newTransaction = Recurrence.SplitInstallments(
-                newTransaction,
-                splitSetup.NumberOfInstallments
-            );
-        }
 
         context.Transactions.Add(newTransaction);
 
@@ -84,88 +73,93 @@ internal class TransactionService(AppDbContext context, TimeProvider timeProvide
         var transaction = await context
             .Transactions.Include(t => t.Goal)
             .FirstOrDefaultAsync(t => t.Id == command.Id, cancellationToken);
-        ;
-        if (command.RecurrenceSetup is { } recurrenceOptions)
-        {
-            if (transaction is not Recurrence recurrence)
-            {
-                return null;
-            }
-
-            if (recurrenceOptions.UpdateRecurrence is UpdateRecurrence.Transaction)
-            {
-                transaction = recurrence.GetTransactionForMonth(command.Month);
-                if (transaction is null)
-                {
-                    return null;
-                }
-
-                if (transaction.Id == default)
-                {
-                    context.Add(transaction);
-                }
-            }
-            else if (recurrenceOptions.UpdateRecurrence is UpdateRecurrence.Future)
-            {
-                recurrence.EndRecurrence(command.Month);
-
-                var (paidByPerson, sharedWith) = await GetPeopleForTransaction(
-                    command.PaidByPersonId,
-                    command.SharedWithIds,
-                    cancellationToken
-                );
-
-                transaction = new Recurrence
-                {
-                    Name = command.Name,
-                    Month = command.Month,
-                    Value = command.Value,
-                    PaidBy = paidByPerson,
-                    SplitType = command.SplitType,
-                    SharedWith = sharedWith,
-                    NumberOfRecurrences = recurrenceOptions.NumberOfRecurrences,
-                    LastMonth = recurrenceOptions.LastMonth,
-                    Type = recurrenceOptions.Type,
-                };
-
-                context.Transactions.Add(transaction);
-            }
-        }
 
         if (transaction is null)
         {
             return null;
         }
 
-        if (
-            transaction.PaidBy.Id != command.PaidByPersonId
-            || !transaction.SharedWith.Select(p => p.Id).SequenceEqual(command.SharedWithIds)
-        )
+        return await UpdateTransactionAsync(
+            command.Name,
+            command.Month,
+            command.Value,
+            command.PaidByPersonId,
+            command.SplitType,
+            command.SharedWithIds,
+            command.GoalId,
+            transaction,
+            cancellationToken
+        );
+    }
+
+    public async Task<TransactionDto?> UpdateRecurringTransactionAsync(
+        UpdateRecurringTransactionCommand command,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var recurrence = await context.Recurrences.FindAsync(
+            [command.RecurrenceId],
+            cancellationToken
+        );
+        if (recurrence is null)
         {
+            return null;
+        }
+
+        Transaction? transaction;
+        if (command.RecurrenceSetup.UpdateRecurrence is UpdateRecurrence.Future)
+        {
+            recurrence.EndRecurrence(command.Month);
+
             var (paidByPerson, sharedWith) = await GetPeopleForTransaction(
                 command.PaidByPersonId,
                 command.SharedWithIds,
                 cancellationToken
             );
 
-            transaction.UpdatePaidBy(paidByPerson);
-            transaction.UpdateSharedWith(sharedWith);
-        }
+            transaction = new Recurrence
+            {
+                Name = command.Name,
+                Month = command.Month,
+                Value = command.Value,
+                PaidBy = paidByPerson,
+                SplitType = command.SplitType,
+                SharedWith = sharedWith,
+                NumberOfRecurrences =
+                    command.RecurrenceSetup.NumberOfRecurrences - recurrence.Transactions.Count,
+                LastMonth = command.RecurrenceSetup.LastMonth,
+                Type = command.RecurrenceSetup.Type,
+            };
 
-        if (command.GoalId != transaction.Goal?.Id)
+            context.Transactions.Add(transaction);
+
+            return transaction.ToDto();
+        }
+        else if (command.RecurrenceSetup.UpdateRecurrence is UpdateRecurrence.Transaction)
         {
-            var goal = command.GoalId is not null
-                ? await context.Goals.FindAsync([command.GoalId.Value], cancellationToken)
-                : null;
+            transaction = recurrence.GetTransactionForMonth(command.Month);
+            if (transaction is null)
+            {
+                return null;
+            }
 
-            transaction.UpdateGoal(goal);
+            if (transaction.Id == default)
+            {
+                context.Add(transaction);
+            }
         }
 
-        transaction.Update(command.Name, command.Month, command.Value, command.SplitType);
-
-        await context.SaveChangesAsync(cancellationToken);
-
-        return transaction.ToDto();
+        return await UpdateTransactionAsync(
+            command.Name,
+            command.Month,
+            command.Value,
+            command.PaidByPersonId,
+            command.SplitType,
+            command.SharedWithIds,
+            null,
+            recurrence,
+            cancellationToken
+        );
     }
 
     public async Task DeleteTransactionAsync(
@@ -254,5 +248,48 @@ internal class TransactionService(AppDbContext context, TimeProvider timeProvide
         return paidByPerson is not null && sharedWith.Count == sharedWithIds.Count
             ? (paidByPerson, sharedWith)
             : throw new InvalidOperationException("Missing people in the database");
+    }
+
+    private async Task<TransactionDto?> UpdateTransactionAsync(
+        string name,
+        DateOnly month,
+        decimal value,
+        Guid paidByPersonId,
+        SplitType splitType,
+        IReadOnlyCollection<Guid> sharedWithIds,
+        Guid? goalId,
+        Transaction transaction,
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (
+            transaction.PaidBy.Id != paidByPersonId
+            || !transaction.SharedWith.Select(p => p.Id).SequenceEqual(sharedWithIds)
+        )
+        {
+            var (paidByPerson, sharedWith) = await GetPeopleForTransaction(
+                paidByPersonId,
+                sharedWithIds,
+                cancellationToken
+            );
+
+            transaction.UpdatePaidBy(paidByPerson);
+            transaction.UpdateSharedWith(sharedWith);
+        }
+
+        if (goalId != transaction.Goal?.Id)
+        {
+            var goal = goalId is not null
+                ? await context.Goals.FindAsync([goalId.Value], cancellationToken)
+                : null;
+
+            transaction.UpdateGoal(goal);
+        }
+
+        transaction.Update(name, month, value, splitType);
+
+        await context.SaveChangesAsync(cancellationToken);
+
+        return transaction.ToDto();
     }
 }
