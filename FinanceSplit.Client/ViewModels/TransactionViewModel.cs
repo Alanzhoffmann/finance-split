@@ -18,9 +18,9 @@ public partial class TransactionViewModel(
 {
     public async Task InitAsync(TransactionDto? transaction = null)
     {
-        People = await personService.GetPeopleListAsync() ?? [];
+        People ??= await personService.GetPeopleListAsync() ?? [];
 
-        if (transaction is not null)
+        if (transaction is not null && !IsEditing)
         {
             Id = transaction.Id;
             Name = transaction.Name;
@@ -36,7 +36,7 @@ public partial class TransactionViewModel(
             SplitType = SplitType.None;
         }
 
-        if (PaidByPerson == default && People.Count > 0)
+        if (PaidByPerson is null && People.Count > 0)
         {
             PaidByPerson = People[0];
         }
@@ -45,7 +45,7 @@ public partial class TransactionViewModel(
     public bool IsEditing => Id is not null;
 
     [PersistentState]
-    public IReadOnlyList<PersonListDto> People { get; set; } = [];
+    public IReadOnlyList<PersonListDto>? People { get; set; }
 
     public Guid? Id { get; set; }
 
@@ -57,7 +57,7 @@ public partial class TransactionViewModel(
     public decimal Amount { get; set; }
 
     [ObservableProperty]
-    public partial PersonListDto PaidByPerson { get; set; }
+    public partial PersonListDto? PaidByPerson { get; set; }
 
     [ObservableProperty]
     public partial SplitType SplitType { get; set; }
@@ -79,7 +79,7 @@ public partial class TransactionViewModel(
                 Name ?? throw new NullReferenceException("Name is null"),
                 Month ?? throw new NullReferenceException("Month is null"),
                 Amount,
-                PaidByPerson.Id,
+                PaidByPerson?.Id ?? throw new NullReferenceException("PaidByPerson is null"),
                 SplitType,
                 [.. SharedWith.Select(p => p.Id)],
                 Goal?.Id
@@ -114,17 +114,17 @@ public partial class TransactionViewModel(
 
     partial void OnSplitTypeChanged(SplitType value)
     {
-        if (value is not SplitType.None && People.Count == 2)
+        if (value is not SplitType.None && People?.Count == 2)
         {
             SharedWith = [.. People];
         }
     }
 
-    partial void OnPaidByPersonChanged(PersonListDto value)
+    partial void OnPaidByPersonChanged(PersonListDto? value)
     {
         if (SplitType is SplitType.None)
         {
-            SharedWith = [value];
+            SharedWith = value is not null ? [value] : [];
         }
     }
 }
