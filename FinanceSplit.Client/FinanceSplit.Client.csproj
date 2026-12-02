@@ -8,6 +8,7 @@
     <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
     <IsAotCompatible>true</IsAotCompatible>
     <RunAOTCompilation>true</RunAOTCompilation>
+    <UseMonoRuntime>false</UseMonoRuntime>
     <BlazorIcuDataFileName>icudt_EFIGS.dat</BlazorIcuDataFileName>
   </PropertyGroup>
 
