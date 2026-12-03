@@ -5,11 +5,11 @@ using MudBlazor;
 
 namespace FinanceSplit.Client.Dialogs.Services;
 
-public sealed class TransactionDialogService(IDialogService dialogService)
-    : ITransactionDialogService
+public sealed class TransactionDialogService(
+    IDialogService dialogService,
+    IBrowserViewportService viewportService
+) : ITransactionDialogService
 {
-    private readonly DialogOptions _dialogOptions = new() { FullWidth = true };
-
     public Task<TransactionDto?> CreateTransactionAsync() => OpenDialogAsync();
 
     public Task<TransactionDto?> EditTransactionAsync(TransactionDto originalTransaction) =>
@@ -21,6 +21,10 @@ public sealed class TransactionDialogService(IDialogService dialogService)
     private async Task<TransactionDto?> OpenDialogAsync(TransactionDto? transaction = null) =>
         await dialogService.ShowDialogWithResultAsync<TransactionDto, TransactionDialog>(
             new DialogParameters { ["Transaction"] = transaction },
-            _dialogOptions
+            new DialogOptions
+            {
+                FullWidth = true,
+                FullScreen = await viewportService.GetCurrentBreakpointAsync() < Breakpoint.Sm,
+            }
         );
 }

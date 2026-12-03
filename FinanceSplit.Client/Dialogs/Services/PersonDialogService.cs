@@ -5,10 +5,11 @@ using MudBlazor;
 
 namespace FinanceSplit.Client.Dialogs.Services;
 
-public sealed class PersonDialogService(IDialogService dialogService) : IPersonDialogService
+public sealed class PersonDialogService(
+    IDialogService dialogService,
+    IBrowserViewportService viewportService
+) : IPersonDialogService
 {
-    private readonly DialogOptions _dialogOptions = new() { FullWidth = true };
-
     public Task<PersonDto?> CreatePersonAsync() => OpenPersonDialogAsync();
 
     public Task<PersonDto?> EditPersonAsync(PersonDto person) => OpenPersonDialogAsync(person);
@@ -30,7 +31,11 @@ public sealed class PersonDialogService(IDialogService dialogService) : IPersonD
     private async Task<PersonDto?> OpenPersonDialogAsync(PersonDto? person = null) =>
         await dialogService.ShowDialogWithResultAsync<PersonDto, PersonDialog>(
             new DialogParameters { ["Person"] = person },
-            _dialogOptions
+            new DialogOptions
+            {
+                FullWidth = true,
+                //FullScreen = await viewportService.GetCurrentBreakpointAsync() < Breakpoint.Sm
+            }
         );
 
     private async Task<IncomeRecordDto?> OpenIncomeDialogAsync(
@@ -39,6 +44,10 @@ public sealed class PersonDialogService(IDialogService dialogService) : IPersonD
     ) =>
         await dialogService.ShowDialogWithResultAsync<IncomeRecordDto, IncomeRecordDialog>(
             new DialogParameters { ["Person"] = person, ["IncomeRecord"] = incomeRecord },
-            _dialogOptions
+            new DialogOptions
+            {
+                FullWidth = true,
+                FullScreen = await viewportService.GetCurrentBreakpointAsync() < Breakpoint.Sm,
+            }
         );
 }

@@ -27,7 +27,7 @@ public partial class IncomeRecordDialog(IncomeRecordViewModel viewModel)
 
     private string Title =>
         ViewModel.IsEditing
-            ? $"Edit income {ViewModel.Month} {ViewModel.IncomeType}"
+            ? $"Edit income {ViewModel.IncomeType} {ViewModel.Month:MMM/yyyy}"
             : "Add income";
 
     private string SubmitLabel => ViewModel.IsEditing ? "Edit" : "Add";

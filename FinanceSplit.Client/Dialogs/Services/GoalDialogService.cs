@@ -6,10 +6,11 @@ using MudBlazor;
 
 namespace FinanceSplit.Client.Dialogs.Services;
 
-public sealed class GoalDialogService(IDialogService dialogService) : IGoalDialogService
+public sealed class GoalDialogService(
+    IDialogService dialogService,
+    IBrowserViewportService viewportService
+) : IGoalDialogService
 {
-    private readonly DialogOptions _dialogOptions = new() { FullWidth = true };
-
     public Task<GoalDto?> CreateGoalAsync() => OpenDialogAsync();
 
     public Task<GoalDto?> EditGoalAsync(GoalViewModel viewModel) => OpenDialogAsync(viewModel);
@@ -20,6 +21,10 @@ public sealed class GoalDialogService(IDialogService dialogService) : IGoalDialo
     private async Task<GoalDto?> OpenDialogAsync(GoalViewModel? viewModel = null) =>
         await dialogService.ShowDialogWithResultAsync<GoalDto, GoalDialog>(
             new DialogParameters { ["ViewModel"] = viewModel },
-            _dialogOptions
+            new DialogOptions
+            {
+                FullWidth = true,
+                FullScreen = await viewportService.GetCurrentBreakpointAsync() < Breakpoint.Sm,
+            }
         );
 }

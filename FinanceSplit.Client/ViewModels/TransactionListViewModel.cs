@@ -116,6 +116,11 @@ public partial class TransactionListViewModel(
     {
         if (Transactions is not null)
         {
+            if (transaction.Month != CurrentMonth)
+            {
+                return;
+            }
+
             var index = Transactions.FindIndex(t => t.Id == transaction.Id);
             if (index != -1)
             {

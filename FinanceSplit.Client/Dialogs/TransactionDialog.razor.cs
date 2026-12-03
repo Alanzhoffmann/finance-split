@@ -20,7 +20,7 @@ public partial class TransactionDialog(TransactionViewModel viewModel)
 
     private string Title =>
         ViewModel.IsEditing
-            ? $"Edit transaction {ViewModel.Name} {ViewModel.Month}"
+            ? $"Edit transaction {ViewModel.Name} {ViewModel.Month:MMM/yyyy}"
             : "Create transaction";
 
     private string SubmitLabel => ViewModel.IsEditing ? "Edit" : "Create";
