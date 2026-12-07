@@ -45,7 +45,7 @@ internal partial class CalculatorBackgroundService(
                         CalculateTransactionChanged(transactionChanged);
                         break;
                     case CalculateSummary calculateSummary:
-                        await RunCalculateSummary(
+                        await RunCalculateSummaryAsync(
                             scope.ServiceProvider,
                             calculateSummary,
                             stoppingToken
@@ -79,19 +79,11 @@ internal partial class CalculatorBackgroundService(
     {
         LogCalculatingSummaryForIncomeRecordChanged(incomeRecordChanged);
 
-        var context = serviceProvider.GetRequiredService<AppDbContext>();
-        var timeProvider = serviceProvider.GetRequiredService<TimeProvider>();
-
-        var lastSummaryMonth = await context
-            .Summaries.Select(s => s.Month)
-            .DefaultIfEmpty()
-            .MaxAsync(cancellationToken: cancellationToken);
-
-        // Get all months after income record changed, all can be affected
-        foreach (var month in GetAllMonthsBetween(incomeRecordChanged.Month, lastSummaryMonth))
-        {
-            Queue.TryEnqueue(new CalculateSummary(month));
-        }
+        await EnqueueMonthsSinceAsync(
+            incomeRecordChanged.Month,
+            serviceProvider.GetRequiredService<AppDbContext>(),
+            cancellationToken
+        );
     }
 
     private async Task CalculateIncomeRecordDeletedAsync(
@@ -103,7 +95,6 @@ internal partial class CalculatorBackgroundService(
         LogCalculatingSummaryForIncomeRecordDeleted(incomeRecordDeleted);
 
         var context = serviceProvider.GetRequiredService<AppDbContext>();
-        var timeProvider = serviceProvider.GetRequiredService<TimeProvider>();
 
         // Get all months since previous income, all can be affected
         DateOnly previousIncomeMonth = await context
@@ -121,15 +112,7 @@ internal partial class CalculatorBackgroundService(
             previousIncomeMonth = incomeRecordDeleted.Month;
         }
 
-        var lastSummaryMonth = await context
-            .Summaries.Select(s => s.Month)
-            .DefaultIfEmpty()
-            .MaxAsync(cancellationToken: cancellationToken);
-
-        foreach (var month in GetAllMonthsBetween(previousIncomeMonth, lastSummaryMonth))
-        {
-            Queue.TryEnqueue(new CalculateSummary(month));
-        }
+        await EnqueueMonthsSinceAsync(previousIncomeMonth, context, cancellationToken);
     }
 
     private void CalculateTransactionChanged(TransactionChanged transactionChanged)
@@ -139,7 +122,7 @@ internal partial class CalculatorBackgroundService(
         Queue.TryEnqueue(new CalculateSummary(transactionChanged.Month));
     }
 
-    private async Task RunCalculateSummary(
+    private async Task RunCalculateSummaryAsync(
         IServiceProvider serviceProvider,
         CalculateSummary calculateSummary,
         CancellationToken cancellationToken = default
@@ -173,6 +156,23 @@ internal partial class CalculatorBackgroundService(
         summary.Update(people, transactions ?? []);
 
         await context.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task EnqueueMonthsSinceAsync(
+        DateOnly since,
+        AppDbContext context,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var lastSummaryMonth = await context
+            .Summaries.Select(s => s.Month)
+            .DefaultIfEmpty()
+            .MaxAsync(cancellationToken: cancellationToken);
+
+        foreach (var month in GetAllMonthsBetween(since, lastSummaryMonth))
+        {
+            Queue.TryEnqueue(new CalculateSummary(month));
+        }
     }
 
     [LoggerMessage(
