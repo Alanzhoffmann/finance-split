@@ -1,7 +1,9 @@
-﻿using CommunityToolkit.Mvvm.Input;
+﻿using System.Diagnostics.CodeAnalysis;
+using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using FinanceSplit.Client.Interfaces;
 using FinanceSplit.Client.ViewModels.Messages;
+using FinanceSplit.Contracts.People.Commands;
 using FinanceSplit.Contracts.People.DTOs;
 using FinanceSplit.Contracts.People.Services;
 
@@ -13,44 +15,57 @@ public partial class PersonViewModel(
     IMessenger messenger
 )
 {
-    public Guid Id { get; private set; }
-    public string Name { get; private set; } = string.Empty;
+    public Guid? Id { get; private set; }
+    public string Name { get; set; } = string.Empty;
     public List<IncomeRecordDto> Incomes { get; private set; } = [];
 
-    private PersonDto Person => new(Id, Name) { Incomes = Incomes };
+    [MemberNotNullWhen(true, nameof(Id))]
+    public bool IsEditing => Id is not null;
 
-    public void Initialize(PersonDto person)
+    public void Initialize(PersonDto? person = null)
     {
-        Id = person.Id;
-        Name = person.Name;
-        Incomes = [.. person.Incomes];
+        if (person is not null)
+        {
+            Id = person.Id;
+            Name = person.Name;
+            Incomes = [.. person.Incomes];
+        }
+    }
+
+    public async Task<PersonDto?> SavePersonAsync()
+    {
+        return IsEditing
+            ? await personService.UpdatePersonAsync(new UpdatePersonCommand(Id.Value, Name))
+            : await personService.CreatePersonAsync(new CreatePersonCommand(Name));
     }
 
     [RelayCommand]
     private async Task EditPersonAsync()
     {
-        var editedPerson = await dialogService.EditPersonAsync(Person);
-        if (editedPerson is not null)
-        {
-            Initialize(editedPerson);
-        }
+        var editedPerson = await dialogService.EditPersonAsync(this);
+        Initialize(editedPerson);
     }
 
     [RelayCommand]
     private async Task DeletePersonAsync()
     {
-        var result = await dialogService.ShowDeletePersonConfirmationAsync(Person);
+        if (Id is null)
+        {
+            return;
+        }
+
+        var result = await dialogService.ShowDeletePersonConfirmationAsync(this);
         if (result)
         {
-            await personService.DeletePersonAsync(new(Id));
-            messenger.Send(new PersonDeletedMessage(Id));
+            await personService.DeletePersonAsync(new(Id.Value));
+            messenger.Send(new PersonDeletedMessage(Id.Value));
         }
     }
 
     [RelayCommand]
     private async Task CreateIncomeRecordAsync()
     {
-        var newIncome = await dialogService.CreateIncomeAsync(Person);
+        var newIncome = await dialogService.CreateIncomeAsync(this);
         if (newIncome is not null)
         {
             Incomes.Add(newIncome);
@@ -61,7 +76,7 @@ public partial class PersonViewModel(
     [RelayCommand]
     private async Task EditIncomeRecordAsync(IncomeRecordDto incomeRecord)
     {
-        var editedIncome = await dialogService.EditIncomeAsync(Person, incomeRecord);
+        var editedIncome = await dialogService.EditIncomeAsync(this, incomeRecord);
         if (editedIncome is not null)
         {
             var index = Incomes.FindIndex(i => i.Id == editedIncome.Id);
@@ -75,10 +90,15 @@ public partial class PersonViewModel(
     [RelayCommand]
     private async Task DeleteIncomeRecordAsync(IncomeRecordDto incomeRecord)
     {
-        var result = await dialogService.ShowDeleteIncomeConfirmationAsync(Person, incomeRecord);
+        if (Id is null)
+        {
+            return;
+        }
+
+        var result = await dialogService.ShowDeleteIncomeConfirmationAsync(this, incomeRecord);
         if (result)
         {
-            await personService.DeleteIncomeRecordAsync(new(incomeRecord.Id, Id));
+            await personService.DeleteIncomeRecordAsync(new(incomeRecord.Id, Id.Value));
             var index = Incomes.FindIndex(i => i.Id == incomeRecord.Id);
             if (index != -1)
             {

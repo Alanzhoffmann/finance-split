@@ -37,7 +37,7 @@ public partial class GoalListViewModel(
             return;
         }
 
-        Goals = [.. data.Select(viewModelFactory.CreateGoalViewModel)];
+        Goals = [.. data.Select(viewModelFactory.Create)];
     }
 
     public void Receive(GoalDeletedMessage message)
@@ -58,7 +58,7 @@ public partial class GoalListViewModel(
         var newGoal = await dialogService.CreateGoalAsync();
         if (newGoal is not null)
         {
-            Goals = [.. Goals ?? [], viewModelFactory.CreateGoalViewModel(newGoal)];
+            Goals = [.. Goals ?? [], viewModelFactory.Create(newGoal)];
         }
     }
 }

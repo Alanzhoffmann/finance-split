@@ -20,7 +20,7 @@ public partial class IncomeRecordDialog(IncomeRecordViewModel viewModel)
 
     [Parameter]
     [EditorRequired]
-    public PersonDto Person { get; set; }
+    public PersonViewModel Person { get; set; }
 
     [Parameter]
     public IncomeRecordDto? IncomeRecord { get; set; }
@@ -41,7 +41,10 @@ public partial class IncomeRecordDialog(IncomeRecordViewModel viewModel)
 
     protected override void OnParametersSet()
     {
-        ViewModel.Initialize(Person, IncomeRecord);
+        if (Person.Id is not null)
+        {
+            ViewModel.Initialize(Person.Id.Value, IncomeRecord);
+        }
     }
 
     private async Task SaveIncome()

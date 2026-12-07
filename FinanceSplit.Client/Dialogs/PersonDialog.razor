@@ -3,7 +3,7 @@
         <MudText Typo="Typo.h5">@Title</MudText>
     </TitleContent>
     <DialogContent>
-        <MudTextField Label="Name" @bind-Value="@Model.Name" For="@(() => Model.Name)" />
+        <MudTextField Label="Name" @bind-Value="@ViewModel.Name" For="@(() => ViewModel.Name)" />
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="Cancel">Cancel</MudButton>

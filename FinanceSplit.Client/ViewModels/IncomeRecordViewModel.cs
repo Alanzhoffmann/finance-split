@@ -9,9 +9,9 @@ namespace FinanceSplit.Client.ViewModels;
 
 public partial class IncomeRecordViewModel(IPersonService personService) : ObservableValidator
 {
-    public void Initialize(PersonDto person, IncomeRecordDto? incomeRecord = null)
+    public void Initialize(Guid personId, IncomeRecordDto? incomeRecord = null)
     {
-        PersonId = person.Id;
+        PersonId = personId;
 
         if (incomeRecord is not null)
         {

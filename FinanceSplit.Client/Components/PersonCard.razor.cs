@@ -1,12 +1,13 @@
 using System.Globalization;
 using FinanceSplit.Client.ViewModels;
+using FinanceSplit.Client.ViewModels.Factories;
 using FinanceSplit.Contracts.People.DTOs;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
 
 namespace FinanceSplit.Client.Components;
 
-public partial class PersonCard(PersonViewModel viewModel)
+public partial class PersonCard(PersonViewModelFactory viewModelFactory)
 {
     private static readonly CultureInfo _enGb = CultureInfo.GetCultureInfo("en-GB");
     private readonly TableGroupDefinition<IncomeRecordDto> _groupDefinition = new()
@@ -21,7 +22,11 @@ public partial class PersonCard(PersonViewModel viewModel)
     [EditorRequired]
     public PersonDto Person { get; set; }
 
-    private PersonViewModel ViewModel { get; set; } = viewModel;
+    private PersonViewModel ViewModel
+    {
+        get => field ??= viewModelFactory.Create();
+        set;
+    }
 
     protected override void OnParametersSet() => ViewModel.Initialize(Person);
 }

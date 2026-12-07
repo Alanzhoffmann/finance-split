@@ -14,11 +14,11 @@ public static class ServiceCollectionExtensions
         services.AddTransient<TransactionListViewModel>();
         services.AddTransient<TransactionViewModel>();
         services.AddTransient<PeopleListViewModel>();
-        services.AddTransient<PersonViewModel>();
         services.AddTransient<IncomeRecordViewModel>();
         services.AddTransient<GoalListViewModel>();
 
         services.AddTransient<GoalViewModelFactory>();
+        services.AddTransient<PersonViewModelFactory>();
 
         services.AddTransient<ITransactionDialogService, TransactionDialogService>();
         services.AddTransient<IPersonDialogService, PersonDialogService>();

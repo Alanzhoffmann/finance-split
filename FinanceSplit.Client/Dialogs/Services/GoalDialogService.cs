@@ -20,7 +20,7 @@ public sealed class GoalDialogService(
 
     private async Task<GoalDto?> OpenDialogAsync(GoalViewModel? viewModel = null) =>
         await dialogService.ShowDialogWithResultAsync<GoalDto, GoalDialog>(
-            new DialogParameters { ["ViewModel"] = viewModel },
+            new DialogParameters { [nameof(GoalDialog.ViewModel)] = viewModel },
             new DialogOptions
             {
                 FullWidth = true,
