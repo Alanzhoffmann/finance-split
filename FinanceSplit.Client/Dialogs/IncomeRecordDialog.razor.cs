@@ -2,6 +2,7 @@ using System.Globalization;
 using FinanceSplit.Client.ViewModels;
 using FinanceSplit.Contracts.People.DTOs;
 using FinanceSplit.Contracts.People.Enums;
+using FinanceSplit.Contracts.Transactions.Enums;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
 
@@ -11,7 +12,11 @@ public partial class IncomeRecordDialog(IncomeRecordViewModel viewModel)
 {
     private static readonly CultureInfo _enGb = CultureInfo.GetCultureInfo("en-GB");
 
-    private static IReadOnlyList<IncomeType> IncomeTypes => Enum.GetValues<IncomeType>();
+    private static IReadOnlyList<(IncomeType Value, string Name)> IncomeTypes { get; } =
+        IncomeType
+            .GetValues()
+            .Select(r => (r, r.ToStringFast(useMetadataAttributes: true)))
+            .ToList();
 
     [Parameter]
     [EditorRequired]
