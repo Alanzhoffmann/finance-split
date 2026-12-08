@@ -141,7 +141,7 @@ public partial class GoalViewModel(
             return;
         }
 
-        var result = await dialogService.ShowDeleteGoalConfirmationAsync(_dto);
+        var result = await dialogService.ShowDeleteGoalConfirmationAsync(this);
         if (result)
         {
             await goalService.DeleteGoalAsync(new(Id.Value));

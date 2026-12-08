@@ -15,8 +15,8 @@ public sealed class GoalDialogService(
 
     public Task<GoalDto?> EditGoalAsync(GoalViewModel viewModel) => OpenDialogAsync(viewModel);
 
-    public async Task<bool> ShowDeleteGoalConfirmationAsync(GoalDto goal) =>
-        await dialogService.ShowGenericDeleteWarning(title: $"Warning - {goal.Name}");
+    public async Task<bool> ShowDeleteGoalConfirmationAsync(GoalViewModel viewModel) =>
+        await dialogService.ShowGenericDeleteWarning(title: $"Warning - {viewModel.Name}");
 
     private async Task<GoalDto?> OpenDialogAsync(GoalViewModel? viewModel = null) =>
         await dialogService.ShowDialogWithResultAsync<GoalDto, GoalDialog>(
