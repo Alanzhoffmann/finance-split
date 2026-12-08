@@ -7,7 +7,6 @@ using MudBlazor;
 namespace FinanceSplit.Client.Dialogs.Services;
 
 public sealed class PersonDialogService(
-    IServiceProvider serviceProvider,
     IDialogService dialogService,
     IBrowserViewportService viewportService
 ) : IPersonDialogService

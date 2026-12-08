@@ -3,8 +3,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using FinanceSplit.Client.Interfaces;
+using FinanceSplit.Client.ViewModels.Factories;
 using FinanceSplit.Client.ViewModels.Messages;
-using FinanceSplit.Contracts.People.DTOs;
 using FinanceSplit.Contracts.People.Services;
 using Microsoft.AspNetCore.Components;
 
@@ -13,11 +13,12 @@ namespace FinanceSplit.Client.ViewModels;
 public partial class PeopleListViewModel(
     IPersonService personService,
     IPersonDialogService dialogService,
-    IMessenger messenger
+    IMessenger messenger,
+    PersonViewModelFactory viewModelFactory
 ) : ObservableRecipient(messenger), IRecipient<PersonDeletedMessage>
 {
     [PersistentState(AllowUpdates = true)]
-    public List<PersonDto>? People { get; private set; }
+    public List<PersonViewModel>? People { get; private set; }
 
     [MemberNotNullWhen(true, nameof(People))]
     public bool IsLoaded => People is not null;
@@ -35,7 +36,7 @@ public partial class PeopleListViewModel(
             return;
         }
 
-        People = [.. data];
+        People = [.. data.Select(viewModelFactory.Create)];
     }
 
     public void Receive(PersonDeletedMessage message)
@@ -58,7 +59,7 @@ public partial class PeopleListViewModel(
         {
             if (IsLoaded)
             {
-                People.Add(newPerson);
+                People.Add(viewModelFactory.Create(newPerson));
                 People.Sort((x, y) => x.Name.CompareTo(y.Name));
             }
         }
