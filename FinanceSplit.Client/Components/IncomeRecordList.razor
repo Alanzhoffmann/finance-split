@@ -19,6 +19,6 @@
         </MudTd>
     </RowTemplate>
     <GroupFooterTemplate>
-        <MudTh Style="text-align: right;" colspan="4"><MudText Typo="Typo.subtitle1">Total @context.Key: @context.Items.Sum((e) => e.Amount).ToString("C", _enGb)</MudText></MudTh>
+        <MudTh Style="text-align: right;" colspan="4"><MudText Typo="Typo.subtitle1">Total @context.Key: @FormatGroupedIncomeSum(context.Items)</MudText></MudTh>
     </GroupFooterTemplate>
 </MudTable>

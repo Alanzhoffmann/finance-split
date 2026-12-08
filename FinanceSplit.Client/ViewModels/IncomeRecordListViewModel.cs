@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.Input;
+﻿using System.Globalization;
+using CommunityToolkit.Mvvm.Input;
 using FinanceSplit.Client.Interfaces;
 using FinanceSplit.Client.ViewModels.Factories;
 using FinanceSplit.Contracts.People.DTOs;
@@ -10,6 +11,8 @@ public partial class IncomeRecordListViewModel(
     IIncomeRecordDialogService dialogService
 )
 {
+    private static readonly CultureInfo _enGb = CultureInfo.GetCultureInfo("en-GB");
+
     public Guid PersonId { get; private set; }
     public List<IncomeRecordViewModel> Incomes { get; private set; } = [];
 
@@ -18,6 +21,9 @@ public partial class IncomeRecordListViewModel(
         PersonId = personId;
         Incomes = [.. incomes.Select(i => viewModelFactory.Create(personId, i))];
     }
+
+    public static string FormatGroupedIncomeSum(IEnumerable<IncomeRecordViewModel> incomeRecords) =>
+        incomeRecords.Sum((e) => e.Amount).ToString("C", _enGb);
 
     [RelayCommand]
     private async Task CreateIncomeRecordAsync()
