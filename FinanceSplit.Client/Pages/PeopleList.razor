@@ -24,7 +24,7 @@
                     var count = ViewModel.People.Count;
 
                     <MudItem md="count == 1 ? 12 : count % 3 == 0 && count % 2 == 1 ? 4 : 6" xs="12">
-                        <PersonCard Person="person" />
+                        <PersonCard ViewModel="person" />
                     </MudItem>
                 }
             </MudGrid>

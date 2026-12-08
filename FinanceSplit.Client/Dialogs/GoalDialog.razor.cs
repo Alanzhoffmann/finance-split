@@ -16,7 +16,7 @@ public partial class GoalDialog(GoalViewModelFactory viewModelFactory)
     [Parameter]
     public GoalViewModel ViewModel
     {
-        get => field ??= viewModelFactory.CreateGoalViewModel();
+        get => field ??= viewModelFactory.Create();
         set;
     }
 

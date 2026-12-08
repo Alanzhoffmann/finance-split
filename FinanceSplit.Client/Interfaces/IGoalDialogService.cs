@@ -7,5 +7,5 @@ public interface IGoalDialogService
 {
     Task<GoalDto?> CreateGoalAsync();
     Task<GoalDto?> EditGoalAsync(GoalViewModel viewModel);
-    Task<bool> ShowDeleteGoalConfirmationAsync(GoalDto goal);
+    Task<bool> ShowDeleteGoalConfirmationAsync(GoalViewModel viewModel);
 }
