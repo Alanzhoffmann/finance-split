@@ -25,6 +25,7 @@ public partial class PeopleListViewModel(
 
     public async Task InitializeAsync()
     {
+        IsActive = true;
         if (IsLoaded)
         {
             return;

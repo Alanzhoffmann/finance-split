@@ -2,7 +2,9 @@ using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using FinanceSplit.Client.Interfaces;
+using FinanceSplit.Client.ViewModels.Messages;
 using FinanceSplit.Contracts.People.Commands;
 using FinanceSplit.Contracts.People.DTOs;
 using FinanceSplit.Contracts.People.Enums;
@@ -13,7 +15,8 @@ namespace FinanceSplit.Client.ViewModels;
 
 public partial class IncomeRecordViewModel(
     IPersonService personService,
-    IIncomeRecordDialogService dialogService
+    IIncomeRecordDialogService dialogService,
+    IMessenger messenger
 ) : ObservableValidator
 {
     private static readonly CultureInfo _enGb = CultureInfo.GetCultureInfo("en-GB");
@@ -122,7 +125,7 @@ public partial class IncomeRecordViewModel(
         if (result)
         {
             await personService.DeleteIncomeRecordAsync(new(Id.Value, PersonId));
-            // TODO send message
+            messenger.Send(new IncomeRecordDeletedMessage(Id.Value));
         }
     }
 }

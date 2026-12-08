@@ -25,6 +25,7 @@ public partial class GoalListViewModel(
 
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
+        IsActive = true;
         if (IsLoaded)
         {
             return;
