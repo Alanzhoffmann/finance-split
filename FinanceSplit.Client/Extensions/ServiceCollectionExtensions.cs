@@ -14,15 +14,17 @@ public static class ServiceCollectionExtensions
         services.AddTransient<TransactionListViewModel>();
         services.AddTransient<TransactionViewModel>();
         services.AddTransient<PeopleListViewModel>();
-        services.AddTransient<IncomeRecordViewModel>();
+        services.AddTransient<IncomeRecordListViewModel>();
         services.AddTransient<GoalListViewModel>();
 
         services.AddTransient<GoalViewModelFactory>();
         services.AddTransient<PersonViewModelFactory>();
+        services.AddTransient<IncomeRecordViewModelFactory>();
 
         services.AddTransient<ITransactionDialogService, TransactionDialogService>();
         services.AddTransient<IPersonDialogService, PersonDialogService>();
         services.AddTransient<IGoalDialogService, GoalDialogService>();
+        services.AddTransient<IIncomeRecordDialogService, IncomeRecordDialogService>();
 
         services.AddSingleton<IMessenger>(WeakReferenceMessenger.Default);
     }

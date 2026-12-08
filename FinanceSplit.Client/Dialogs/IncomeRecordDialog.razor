@@ -6,7 +6,7 @@
         <MudStack>
             <MudNumericField Label="Amount" @bind-Value="@ViewModel.Amount" For="@(() => ViewModel.Amount)" Culture="_enGb" Format="C" />
             <MonthDatePicker @bind-Month="ViewModel.Month" />
-            <MudSelect Label="Type" @bind-Value="@ViewModel.IncomeType" For="@(() => ViewModel.IncomeType)">
+            <MudSelect Label="Type" @bind-Value="@ViewModel.Type" For="@(() => ViewModel.Type)">
                 @foreach (var type in IncomeTypes)
                 {
                     <MudSelectItem Value="type.Value">@type.Name</MudSelectItem>

@@ -1,6 +1,6 @@
 using System.Globalization;
 using FinanceSplit.Client.ViewModels;
-using FinanceSplit.Contracts.People.DTOs;
+using FinanceSplit.Client.ViewModels.Factories;
 using FinanceSplit.Contracts.People.Enums;
 using FinanceSplit.Contracts.Transactions.Enums;
 using Microsoft.AspNetCore.Components;
@@ -8,7 +8,7 @@ using MudBlazor;
 
 namespace FinanceSplit.Client.Dialogs;
 
-public partial class IncomeRecordDialog(IncomeRecordViewModel viewModel)
+public partial class IncomeRecordDialog(IncomeRecordViewModelFactory viewModelFactory)
 {
     private static readonly CultureInfo _enGb = CultureInfo.GetCultureInfo("en-GB");
 
@@ -20,32 +20,26 @@ public partial class IncomeRecordDialog(IncomeRecordViewModel viewModel)
 
     [Parameter]
     [EditorRequired]
-    public PersonViewModel Person { get; set; }
-
-    [Parameter]
-    public IncomeRecordDto? IncomeRecord { get; set; }
+    public Guid PersonId { get; set; }
 
     [CascadingParameter]
     private IMudDialogInstance MudDialog { get; set; } = default!;
 
-    private IncomeRecordViewModel ViewModel { get; } = viewModel;
+    [Parameter]
+    public IncomeRecordViewModel ViewModel
+    {
+        get => field ??= viewModelFactory.Create(PersonId);
+        set;
+    }
 
     private string Title =>
         ViewModel.IsEditing
-            ? $"Edit income {ViewModel.IncomeType} {ViewModel.Month:MMM/yyyy}"
+            ? $"Edit income {ViewModel.Type} {ViewModel.Month:MMM/yyyy}"
             : "Add income";
 
     private string SubmitLabel => ViewModel.IsEditing ? "Edit" : "Add";
 
     private void Cancel() => MudDialog.Cancel();
-
-    protected override void OnParametersSet()
-    {
-        if (Person.Id is not null)
-        {
-            ViewModel.Initialize(Person.Id.Value, IncomeRecord);
-        }
-    }
 
     private async Task SaveIncome()
     {

@@ -1,0 +1,24 @@
+<MudTable Items="ViewModel.Incomes" Dense GroupBy="_groupDefinition" Elevation="0">
+    <HeaderContent>
+        <MudTh>Month</MudTh>
+        <MudTh>Amount</MudTh>
+        <MudTh>Type</MudTh>
+        <MudTh></MudTh>
+    </HeaderContent>
+    <GroupHeaderTemplate>
+    </GroupHeaderTemplate>
+    <RowTemplate>
+        <MudTd DataLabel="Month">@context.DisplayMonth</MudTd>
+        <MudTd DataLabel="Amount">@context.DisplayAmount</MudTd>
+        <MudTd DataLabel="Type">@context.DisplayType</MudTd>
+        <MudTd>
+            <div class="d-inline-flex justify-end align-center flex-grow-1 gap-4">
+                <MudIconButton Size="Size.Small" Icon="@Icons.Material.Outlined.Edit" aria-label="edit" OnClick="@(() => context.EditIncomeRecordCommand.ExecuteAsync(null))" />
+                <MudIconButton Color="Color.Error" Size="Size.Small" Icon="@Icons.Material.Outlined.Delete" aria-label="delete" OnClick="@(() => context.DeleteIncomeRecordCommand.ExecuteAsync(null))" />
+            </div>
+        </MudTd>
+    </RowTemplate>
+    <GroupFooterTemplate>
+        <MudTh Style="text-align: right;" colspan="4"><MudText Typo="Typo.subtitle1">Total @context.Key: @context.Items.Sum((e) => e.Amount).ToString("C", _enGb)</MudText></MudTh>
+    </GroupFooterTemplate>
+</MudTable>

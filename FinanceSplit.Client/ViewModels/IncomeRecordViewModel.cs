@@ -1,14 +1,23 @@
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using FinanceSplit.Client.Interfaces;
 using FinanceSplit.Contracts.People.Commands;
 using FinanceSplit.Contracts.People.DTOs;
 using FinanceSplit.Contracts.People.Enums;
 using FinanceSplit.Contracts.People.Services;
+using MudBlazor;
 
 namespace FinanceSplit.Client.ViewModels;
 
-public partial class IncomeRecordViewModel(IPersonService personService) : ObservableValidator
+public partial class IncomeRecordViewModel(
+    IPersonService personService,
+    IIncomeRecordDialogService dialogService
+) : ObservableValidator
 {
+    private static readonly CultureInfo _enGb = CultureInfo.GetCultureInfo("en-GB");
+
     public void Initialize(Guid personId, IncomeRecordDto? incomeRecord = null)
     {
         PersonId = personId;
@@ -18,7 +27,7 @@ public partial class IncomeRecordViewModel(IPersonService personService) : Obser
             Id = incomeRecord.Id;
             Amount = incomeRecord.Amount;
             Month = incomeRecord.Month;
-            IncomeType = incomeRecord.Type;
+            Type = incomeRecord.Type;
         }
     }
 
@@ -32,7 +41,11 @@ public partial class IncomeRecordViewModel(IPersonService personService) : Obser
     [Required]
     public DateOnly? Month { get; set; } = DateOnly.FromDateTime(DateTime.Today);
 
-    public IncomeType IncomeType { get; set; } = IncomeType.Salary;
+    public IncomeType Type { get; set; } = IncomeType.Salary;
+
+    public string DisplayMonth => Month?.ToString("MMM/yyyy") ?? "No month set";
+    public string DisplayAmount => Amount.ToString("C", _enGb);
+    public string DisplayType => Type.ToStringFast(useMetadataAttributes: true);
 
     public bool IsEditing => Id is not null;
 
@@ -68,7 +81,7 @@ public partial class IncomeRecordViewModel(IPersonService personService) : Obser
         }
 
         var month = Month.Value;
-        return new CreateIncomeRecordCommand(PersonId, Amount, month, IncomeType);
+        return new CreateIncomeRecordCommand(PersonId, Amount, month, Type);
     }
 
     public UpdateIncomeRecordCommand GetUpdateCommand()
@@ -84,6 +97,32 @@ public partial class IncomeRecordViewModel(IPersonService personService) : Obser
         }
 
         var month = Month.Value;
-        return new UpdateIncomeRecordCommand(Id.Value, PersonId, Amount, month, IncomeType);
+        return new UpdateIncomeRecordCommand(Id.Value, PersonId, Amount, month, Type);
+    }
+
+    [RelayCommand]
+    private async Task EditIncomeRecordAsync()
+    {
+        var editedIncome = await dialogService.EditIncomeAsync(this);
+        if (editedIncome is not null)
+        {
+            Initialize(PersonId, editedIncome);
+        }
+    }
+
+    [RelayCommand]
+    private async Task DeleteIncomeRecordAsync()
+    {
+        if (Id is null)
+        {
+            return;
+        }
+
+        var result = await dialogService.ShowDeleteIncomeConfirmationAsync(this);
+        if (result)
+        {
+            await personService.DeleteIncomeRecordAsync(new(Id.Value, PersonId));
+            // TODO send message
+        }
     }
 }

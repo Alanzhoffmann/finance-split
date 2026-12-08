@@ -12,12 +12,13 @@ namespace FinanceSplit.Client.ViewModels;
 public partial class PersonViewModel(
     IPersonService personService,
     IPersonDialogService dialogService,
-    IMessenger messenger
+    IMessenger messenger,
+    IncomeRecordListViewModel incomeRecordListViewModel
 )
 {
     public Guid? Id { get; private set; }
     public string Name { get; set; } = string.Empty;
-    public List<IncomeRecordDto> Incomes { get; private set; } = [];
+    public IncomeRecordListViewModel Incomes { get; } = incomeRecordListViewModel;
 
     [MemberNotNullWhen(true, nameof(Id))]
     public bool IsEditing => Id is not null;
@@ -28,7 +29,8 @@ public partial class PersonViewModel(
         {
             Id = person.Id;
             Name = person.Name;
-            Incomes = [.. person.Incomes];
+
+            Incomes.Initialize(person.Id, person.Incomes);
         }
     }
 
@@ -59,51 +61,6 @@ public partial class PersonViewModel(
         {
             await personService.DeletePersonAsync(new(Id.Value));
             messenger.Send(new PersonDeletedMessage(Id.Value));
-        }
-    }
-
-    [RelayCommand]
-    private async Task CreateIncomeRecordAsync()
-    {
-        var newIncome = await dialogService.CreateIncomeAsync(this);
-        if (newIncome is not null)
-        {
-            Incomes.Add(newIncome);
-            Incomes.Sort((x, y) => x.Month.CompareTo(y.Month));
-        }
-    }
-
-    [RelayCommand]
-    private async Task EditIncomeRecordAsync(IncomeRecordDto incomeRecord)
-    {
-        var editedIncome = await dialogService.EditIncomeAsync(this, incomeRecord);
-        if (editedIncome is not null)
-        {
-            var index = Incomes.FindIndex(i => i.Id == editedIncome.Id);
-            if (index != -1)
-            {
-                Incomes[index] = editedIncome;
-            }
-        }
-    }
-
-    [RelayCommand]
-    private async Task DeleteIncomeRecordAsync(IncomeRecordDto incomeRecord)
-    {
-        if (Id is null)
-        {
-            return;
-        }
-
-        var result = await dialogService.ShowDeleteIncomeConfirmationAsync(this, incomeRecord);
-        if (result)
-        {
-            await personService.DeleteIncomeRecordAsync(new(incomeRecord.Id, Id.Value));
-            var index = Incomes.FindIndex(i => i.Id == incomeRecord.Id);
-            if (index != -1)
-            {
-                Incomes.RemoveAt(index);
-            }
         }
     }
 }
