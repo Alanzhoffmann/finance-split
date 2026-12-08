@@ -6,9 +6,7 @@ public sealed class GoalViewModelFactory(IServiceProvider serviceProvider)
 {
     public GoalViewModel Create(GoalDto? dto = null)
     {
-        var viewModel = ActivatorUtilities.GetServiceOrCreateInstance<GoalViewModel>(
-            serviceProvider
-        );
+        var viewModel = ActivatorUtilities.CreateInstance<GoalViewModel>(serviceProvider);
         viewModel.Initialize(dto);
 
         return viewModel;
