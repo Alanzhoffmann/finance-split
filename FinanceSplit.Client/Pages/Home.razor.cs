@@ -1,4 +1,3 @@
-using System.Globalization;
 using FinanceSplit.Client.ViewModels;
 using Microsoft.AspNetCore.Components;
 
@@ -6,8 +5,6 @@ namespace FinanceSplit.Client.Pages;
 
 public partial class Home(DashboardViewModel viewModel)
 {
-    private static readonly CultureInfo _enGb = CultureInfo.GetCultureInfo("en-GB");
-
     [Parameter]
     [SupplyParameterFromQuery(Name = DashboardViewModel.MonthParamName)]
     public string? MonthParam { get; set; }
