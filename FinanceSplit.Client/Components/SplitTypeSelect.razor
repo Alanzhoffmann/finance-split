@@ -1,6 +1,4 @@
-@using FinanceSplit.Contracts.Transactions.Enums
-
-<MudSelect T="SplitType" Label="@Label" Value="Value" ValueChanged="ValueChanged" Strict>
+<MudSelect Label="@Label" Value="Value" ValueChanged="ValueChanged" Strict>
     @foreach (var type in SplitTypes)
     {
         <MudSelectItem Value="@type.Value">@type.Name</MudSelectItem>

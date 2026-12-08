@@ -1,9 +1,6 @@
-@using FinanceSplit.Contracts.People.DTOs
-
 @if (MultiSelection)
 {
-    <MudSelect T="PersonListDto"
-               Label="@Label"
+    <MudSelect Label="@Label"
                HelperText="@HelperText"
                MultiSelection="true"
                SelectAll="true"
@@ -12,21 +9,20 @@
                ToStringFunc="@(x => x?.Name ?? string.Empty)">
         @foreach (var person in People ?? [])
         {
-            <MudSelectItem T="PersonListDto" Value="@person">@person.Name</MudSelectItem>
+            <MudSelectItem Value="@person">@person.Name</MudSelectItem>
         }
     </MudSelect>
 }
 else
 {
-    <MudSelect T="PersonListDto"
-               Label="@Label"
+    <MudSelect Label="@Label"
                HelperText="@HelperText"
                Value="Value"
                ValueChanged="ValueChanged"
                ToStringFunc="@(x => x?.Name ?? string.Empty)">
         @foreach (var person in People ?? [])
         {
-            <MudSelectItem T="PersonListDto" Value="@person">@person.Name</MudSelectItem>
+            <MudSelectItem Value="@person">@person.Name</MudSelectItem>
         }
     </MudSelect>
 }
