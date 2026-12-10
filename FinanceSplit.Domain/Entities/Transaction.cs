@@ -12,6 +12,7 @@ public class Transaction : BaseEntity, ISharedAmount
     private List<Person> _sharedWith = [];
     private SplitType _splitType = SplitType.Even;
     private Goal? _goal;
+    private Recurrence? _recurrence;
 
     public required string Name
     {
@@ -49,14 +50,18 @@ public class Transaction : BaseEntity, ISharedAmount
         init => _sharedWith = [.. value];
     }
 
-    public Recurrence? Recurrence { get; init; }
+    public Recurrence? Recurrence
+    {
+        get => _recurrence;
+        init => _recurrence = value;
+    }
     public Goal? Goal
     {
         get => _goal;
         init => _goal = value;
     }
 
-    public virtual void Update(string name, DateOnly month, decimal value, SplitType splitType)
+    public void Update(string name, DateOnly month, decimal value, SplitType splitType)
     {
         _name = name;
         _month = month;
@@ -64,7 +69,7 @@ public class Transaction : BaseEntity, ISharedAmount
         _splitType = splitType;
     }
 
-    public virtual void UpdatePaidBy(Person paidByPerson)
+    public void UpdatePaidBy(Person paidByPerson)
     {
         if (paidByPerson.Id == PaidBy.Id)
         {
@@ -74,7 +79,7 @@ public class Transaction : BaseEntity, ISharedAmount
         _paidBy = paidByPerson;
     }
 
-    public virtual void UpdateSharedWith(List<Person> sharedWith)
+    public void UpdateSharedWith(List<Person> sharedWith)
     {
         if (sharedWith.Select(p => p.Id).SequenceEqual(SharedWith.Select(p => p.Id)))
         {
@@ -82,6 +87,14 @@ public class Transaction : BaseEntity, ISharedAmount
         }
 
         _sharedWith = sharedWith;
+    }
+
+    public void UpdateRecurrence(Recurrence? recurrence)
+    {
+        if (recurrence?.Id != Recurrence?.Id)
+        {
+            _recurrence = recurrence;
+        }
     }
 
     public void UpdateGoal(Goal? goal)

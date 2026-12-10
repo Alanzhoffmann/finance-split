@@ -1,4 +1,5 @@
 using FinanceSplit.Contracts.Transactions.Commands;
+using FinanceSplit.Contracts.Transactions.Enums;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
 
@@ -9,12 +10,12 @@ public partial class TransactionRecurrenceDialog
     [CascadingParameter]
     private IMudDialogInstance MudDialog { get; set; } = default!;
 
-    private IReadOnlyList<(UpdateRecurrence Value, string Name)> Options { get; } =
-        Enum.GetValues<UpdateRecurrence>()
+    private IReadOnlyList<(UpdateRecurrenceOption Value, string Name)> Options { get; } =
+        Enum.GetValues<UpdateRecurrenceOption>()
             .Select(u => (u, u.ToStringFast(useMetadataAttributes: true)))
             .ToList();
 
-    private UpdateRecurrence Value { get; set; } = UpdateRecurrence.Transaction;
+    private UpdateRecurrenceOption Value { get; set; } = UpdateRecurrenceOption.Transaction;
 
     private void Cancel() => MudDialog.Cancel();
 

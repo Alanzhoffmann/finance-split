@@ -23,5 +23,5 @@ public record RecurrenceTransactionSetup(
         : LastMonth is not null ? RecurrenceType.PeriodOfTime
         : RecurrenceType.Forever;
 
-    public UpdateRecurrence? UpdateRecurrence { get; init; }
+    public UpdateRecurrenceOption? UpdateRecurrence { get; init; }
 }

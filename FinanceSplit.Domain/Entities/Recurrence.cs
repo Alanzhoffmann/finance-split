@@ -2,10 +2,11 @@
 
 namespace FinanceSplit.Domain.Entities;
 
-public class Recurrence : Transaction
+public class Recurrence : BaseEntity
 {
+    public required Transaction Template { get; init; }
+    public DateOnly Month => Template.Month;
     private readonly List<Transaction> _transactions = [];
-
     public RecurrenceType Type { get; init; }
     public int? NumberOfRecurrences { get; init; }
     public IReadOnlyList<Transaction> Transactions
@@ -45,12 +46,7 @@ public class Recurrence : Transaction
 
         return new()
         {
-            Name = transaction.Name,
-            Month = transaction.Month,
-            PaidBy = transaction.PaidBy,
-            SharedWith = transaction.SharedWith,
-            Value = transaction.Value,
-            SplitType = transaction.SplitType,
+            Template = transaction,
             NumberOfRecurrences = numberOfInstallments,
             Transactions = transactions,
             Ended = true,
@@ -93,9 +89,42 @@ public class Recurrence : Transaction
         Ended = true;
     }
 
-    public override void Update(string name, DateOnly month, decimal value, SplitType splitType)
+    public Recurrence ReplaceRecurrence(
+        string name,
+        DateOnly month,
+        decimal value,
+        SplitType splitType,
+        Person paidByPerson,
+        IReadOnlyList<Person> sharedWith,
+        RecurrenceType type,
+        int? numberOfRecurrences = null,
+        DateOnly? lastMonth = null
+    )
     {
-        base.Update(name, month, value, splitType);
+        EndRecurrence(month);
+
+        return new Recurrence
+        {
+            Template = new()
+            {
+                Name = name,
+                Month = month,
+                Value = value,
+                PaidBy = paidByPerson,
+                SplitType = splitType,
+                SharedWith = sharedWith,
+            },
+            NumberOfRecurrences = numberOfRecurrences is not null
+                ? numberOfRecurrences - Transactions.Count
+                : null,
+            LastMonth = lastMonth,
+            Type = type,
+        };
+    }
+
+    public void Update(string name, DateOnly month, decimal value, SplitType splitType)
+    {
+        Template.Update(name, month, value, splitType);
 
         foreach (var item in Transactions)
         {
@@ -103,9 +132,9 @@ public class Recurrence : Transaction
         }
     }
 
-    public override void UpdatePaidBy(Person paidByPerson)
+    public void UpdatePaidBy(Person paidByPerson)
     {
-        base.UpdatePaidBy(paidByPerson);
+        Template.UpdatePaidBy(paidByPerson);
 
         foreach (var item in Transactions)
         {
@@ -113,9 +142,9 @@ public class Recurrence : Transaction
         }
     }
 
-    public override void UpdateSharedWith(List<Person> sharedWith)
+    public void UpdateSharedWith(List<Person> sharedWith)
     {
-        base.UpdateSharedWith(sharedWith);
+        Template.UpdateSharedWith(sharedWith);
 
         foreach (var item in Transactions)
         {
@@ -155,12 +184,12 @@ public class Recurrence : Transaction
         return new Transaction
         {
             Month = month,
-            Name = Name,
-            PaidBy = PaidBy,
-            Value = Value,
+            Name = Template.Name,
+            PaidBy = Template.PaidBy,
+            Value = Template.Value,
             Recurrence = this,
-            SharedWith = SharedWith,
-            SplitType = SplitType,
+            SharedWith = Template.SharedWith,
+            SplitType = Template.SplitType,
         };
     }
 }

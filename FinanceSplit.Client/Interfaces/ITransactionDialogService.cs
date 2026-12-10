@@ -1,5 +1,5 @@
-﻿using FinanceSplit.Contracts.Transactions.Commands;
-using FinanceSplit.Contracts.Transactions.DTOs;
+﻿using FinanceSplit.Contracts.Transactions.DTOs;
+using FinanceSplit.Contracts.Transactions.Enums;
 
 namespace FinanceSplit.Client.Interfaces;
 
@@ -14,7 +14,7 @@ public interface ITransactionDialogService
         TransactionDto transaction,
         CancellationToken cancellationToken = default
     );
-    Task<UpdateRecurrence?> GetRecurrenceUpdateTypeAsync(
+    Task<UpdateRecurrenceOption?> GetRecurrenceUpdateTypeAsync(
         CancellationToken cancellationToken = default
     );
 }
