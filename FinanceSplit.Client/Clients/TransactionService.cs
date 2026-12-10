@@ -2,7 +2,6 @@
 using FinanceSplit.Contracts.Transactions.Commands;
 using FinanceSplit.Contracts.Transactions.DTOs;
 using FinanceSplit.Contracts.Transactions.Services;
-using Microsoft.AspNetCore.WebUtilities;
 
 namespace FinanceSplit.Client.Clients;
 
@@ -66,24 +65,15 @@ internal partial class TransactionService(HttpClient client) : ITransactionServi
         response.EnsureSuccessStatusCode();
     }
 
-    public async Task<TransactionDto?> UpdateRecurringTransactionAsync(
-        UpdateRecurringTransactionCommand command,
+    public async Task<TransactionDto?> UpdateRecurrenceAsync(
+        UpdateRecurrenceCommand command,
         CancellationToken cancellationToken = default
     )
     {
-        var parameters = new Dictionary<string, string?>();
-        if (command.TransactionId.HasValue)
-        {
-            parameters.Add("TransactionId", command.TransactionId.ToString());
-        }
-
         var response = await client.PutAsJsonAsync(
-            QueryHelpers.AddQueryString(
-                $"api/transaction/recurring/{command.RecurrenceId}",
-                parameters
-            ),
+            $"api/transaction/recurring/{command.RecurrenceId}",
             command,
-            TransactionSerializerContext.Default.UpdateRecurringTransactionCommand,
+            TransactionSerializerContext.Default.UpdateRecurrenceCommand,
             cancellationToken
         );
         response.EnsureSuccessStatusCode();
@@ -97,6 +87,6 @@ internal partial class TransactionService(HttpClient client) : ITransactionServi
     [JsonSerializable(typeof(IReadOnlyList<TransactionDto>))]
     [JsonSerializable(typeof(CreateTransactionCommand))]
     [JsonSerializable(typeof(UpdateTransactionCommand))]
-    [JsonSerializable(typeof(UpdateRecurringTransactionCommand))]
+    [JsonSerializable(typeof(UpdateRecurrenceCommand))]
     partial class TransactionSerializerContext : JsonSerializerContext;
 }

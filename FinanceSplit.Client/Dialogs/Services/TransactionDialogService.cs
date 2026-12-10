@@ -1,7 +1,7 @@
 ﻿using FinanceSplit.Client.Extensions;
 using FinanceSplit.Client.Interfaces;
-using FinanceSplit.Contracts.Transactions.Commands;
 using FinanceSplit.Contracts.Transactions.DTOs;
+using FinanceSplit.Contracts.Transactions.Enums;
 using MudBlazor;
 
 namespace FinanceSplit.Client.Dialogs.Services;
@@ -20,11 +20,11 @@ public sealed class TransactionDialogService(
         CancellationToken cancellationToken = default
     ) => OpenDialogAsync(originalTransaction);
 
-    public async Task<UpdateRecurrence?> GetRecurrenceUpdateTypeAsync(
+    public async Task<UpdateRecurrenceOption?> GetRecurrenceUpdateTypeAsync(
         CancellationToken cancellationToken = default
     ) =>
         await dialogService.ShowDialogWithResultAsync<
-            UpdateRecurrence,
+            UpdateRecurrenceOption,
             TransactionRecurrenceDialog
         >([], new());
 

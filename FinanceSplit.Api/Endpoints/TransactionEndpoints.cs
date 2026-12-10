@@ -2,7 +2,6 @@
 using FinanceSplit.Contracts.Transactions.Services;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 
 namespace FinanceSplit.Api.Endpoints;
@@ -71,17 +70,15 @@ internal static class TransactionEndpoints
             "recurring/{recurrenceId:guid}",
             async (
                 Guid recurrenceId,
-                [FromQuery] Guid? transactionId,
-                UpdateRecurringTransactionCommand command,
+                UpdateRecurrenceCommand command,
                 ITransactionService transactionService,
                 CancellationToken cancellationToken = default
             ) =>
             {
-                var transaction = await transactionService.UpdateRecurringTransactionAsync(
+                var transaction = await transactionService.UpdateRecurrenceAsync(
                     command with
                     {
                         RecurrenceId = recurrenceId,
-                        TransactionId = transactionId,
                     },
                     cancellationToken
                 );

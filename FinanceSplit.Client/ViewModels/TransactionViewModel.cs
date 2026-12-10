@@ -143,19 +143,14 @@ public partial class TransactionViewModel(
         );
     }
 
-    public async Task<UpdateRecurringTransactionCommand?> GetUpdateRecurringTransactionCommandAsync()
+    public async Task<UpdateRecurrenceCommand?> GetUpdateRecurringTransactionCommandAsync(
+        UpdateRecurrenceOption updateRecurrence
+    )
     {
         var updateCommand = GetUpdateCommand();
 
-        var updateRecurrence = await dialogService.GetRecurrenceUpdateTypeAsync();
-        if (updateRecurrence is null)
-        {
-            return null;
-        }
-
-        return new UpdateRecurringTransactionCommand(
+        return new UpdateRecurrenceCommand(
             RecurrenceId ?? throw new NullReferenceException("RecurrenceId is null"),
-            updateCommand.Id,
             updateCommand.Name,
             updateCommand.Month,
             updateCommand.Value,
@@ -180,23 +175,21 @@ public partial class TransactionViewModel(
                 cancellationToken
             );
         }
-        else if (RecurrenceId is null)
+        else if (
+            RecurrenceId is not null
+            && await dialogService.GetRecurrenceUpdateTypeAsync(cancellationToken)
+                is UpdateRecurrenceOption recurrenceOption
+        )
         {
-            return await transactionService.UpdateTransactionAsync(
-                GetUpdateCommand(),
-                cancellationToken
-            );
+            var command = await GetUpdateRecurringTransactionCommandAsync(recurrenceOption);
+            return command is not null
+                ? await transactionService.UpdateRecurrenceAsync(command, cancellationToken)
+                : null;
         }
         else
         {
-            var command = await GetUpdateRecurringTransactionCommandAsync();
-            if (command is null)
-            {
-                return null;
-            }
-
-            return await transactionService.UpdateRecurringTransactionAsync(
-                command,
+            return await transactionService.UpdateTransactionAsync(
+                GetUpdateCommand(),
                 cancellationToken
             );
         }
