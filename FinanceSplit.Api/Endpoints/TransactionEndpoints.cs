@@ -66,6 +66,27 @@ internal static class TransactionEndpoints
             }
         );
 
+        group.MapPut(
+            "recurring/{recurrenceId:guid}",
+            async (
+                Guid recurrenceId,
+                UpdateRecurrenceCommand command,
+                ITransactionService transactionService,
+                CancellationToken cancellationToken = default
+            ) =>
+            {
+                var transaction = await transactionService.UpdateRecurrenceAsync(
+                    command with
+                    {
+                        RecurrenceId = recurrenceId,
+                    },
+                    cancellationToken
+                );
+
+                return transaction is null ? Results.NotFound() : TypedResults.Ok(transaction);
+            }
+        );
+
         group.MapDelete(
             "{id:guid}",
             async (

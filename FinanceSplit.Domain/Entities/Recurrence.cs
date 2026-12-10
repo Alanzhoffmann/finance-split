@@ -4,12 +4,10 @@ namespace FinanceSplit.Domain.Entities;
 
 public class Recurrence : BaseEntity
 {
+    public required Transaction Template { get; init; }
+    public DateOnly Month => Template.Month;
     private readonly List<Transaction> _transactions = [];
-
-    private Recurrence() { }
-
     public RecurrenceType Type { get; init; }
-    public decimal Amount { get; init; }
     public int? NumberOfRecurrences { get; init; }
     public IReadOnlyList<Transaction> Transactions
     {
@@ -19,26 +17,6 @@ public class Recurrence : BaseEntity
 
     public DateOnly? LastMonth { get; init; }
     public bool Ended { get; private set; } = false;
-
-    public static Recurrence ForPeriodOfTime(decimal amount, DateOnly lastMonth)
-    {
-        return new()
-        {
-            Type = RecurrenceType.PeriodOfTime,
-            Amount = amount,
-            LastMonth = lastMonth,
-        };
-    }
-
-    public static Recurrence ForNumberOfTimes(decimal amount, int numberOfTimes)
-    {
-        return new()
-        {
-            Type = RecurrenceType.NumberOfTimes,
-            Amount = amount,
-            NumberOfRecurrences = numberOfTimes,
-        };
-    }
 
     public static Recurrence SplitInstallments(Transaction transaction, int numberOfInstallments)
     {
@@ -68,20 +46,150 @@ public class Recurrence : BaseEntity
 
         return new()
         {
+            Template = transaction,
             NumberOfRecurrences = numberOfInstallments,
-            Amount = transaction.Value,
             Transactions = transactions,
             Ended = true,
         };
     }
 
-    public static Recurrence Forever(decimal amount)
+    public void EndRecurrence(DateOnly month)
     {
-        return new() { Type = RecurrenceType.Forever, Amount = amount };
+        var lastMonth = Type switch
+        {
+            RecurrenceType.NumberOfTimes when NumberOfRecurrences is not null => Month.AddMonths(
+                NumberOfRecurrences.Value
+            ),
+            RecurrenceType.PeriodOfTime when LastMonth is not null => LastMonth,
+            _ => month,
+        };
+
+        if (month < lastMonth)
+        {
+            lastMonth = month;
+        }
+
+        for (var i = Month; i < lastMonth; i = i.AddMonths(1))
+        {
+            var monthTransaction = GetTransactionForMonth(i);
+            if (monthTransaction is null)
+            {
+                continue;
+            }
+
+            if (
+                monthTransaction.Id == default
+                || !Transactions.Any(t => t.Id == monthTransaction.Id)
+            )
+            {
+                _transactions.Add(monthTransaction);
+            }
+        }
+
+        Ended = true;
     }
 
-    public void EndRecurrence()
+    public Recurrence ReplaceRecurrence(
+        string name,
+        DateOnly month,
+        decimal value,
+        SplitType splitType,
+        Person paidByPerson,
+        IReadOnlyList<Person> sharedWith,
+        RecurrenceType type,
+        int? numberOfRecurrences = null,
+        DateOnly? lastMonth = null
+    )
     {
-        Ended = true;
+        EndRecurrence(month);
+
+        return new Recurrence
+        {
+            Template = new()
+            {
+                Name = name,
+                Month = month,
+                Value = value,
+                PaidBy = paidByPerson,
+                SplitType = splitType,
+                SharedWith = sharedWith,
+            },
+            NumberOfRecurrences = numberOfRecurrences is not null
+                ? numberOfRecurrences - Transactions.Count
+                : null,
+            LastMonth = lastMonth,
+            Type = type,
+        };
+    }
+
+    public void Update(string name, DateOnly month, decimal value, SplitType splitType)
+    {
+        Template.Update(name, month, value, splitType);
+
+        foreach (var item in Transactions)
+        {
+            item.Update(name, month, value, splitType);
+        }
+    }
+
+    public void UpdatePaidBy(Person paidByPerson)
+    {
+        Template.UpdatePaidBy(paidByPerson);
+
+        foreach (var item in Transactions)
+        {
+            item.UpdatePaidBy(paidByPerson);
+        }
+    }
+
+    public void UpdateSharedWith(List<Person> sharedWith)
+    {
+        Template.UpdateSharedWith(sharedWith);
+
+        foreach (var item in Transactions)
+        {
+            item.UpdateSharedWith(sharedWith);
+        }
+    }
+
+    private bool IsForMonth(DateOnly month) =>
+        Type is RecurrenceType.Forever
+        || LastMonth >= month
+        || (NumberOfRecurrences is not null && Month.AddMonths(NumberOfRecurrences.Value) > month);
+
+    public bool CanAddNewTransaction(DateOnly month)
+    {
+        if (!IsForMonth(month))
+        {
+            return false;
+        }
+
+        // Check if that transaction has been added already
+        return !Transactions.Any(t => t.Month == month);
+    }
+
+    public Transaction? GetTransactionForMonth(DateOnly month)
+    {
+        var transactionForMonth = Transactions.FirstOrDefault(t => t.Month == month);
+        if (transactionForMonth is not null)
+        {
+            return transactionForMonth;
+        }
+
+        if (!CanAddNewTransaction(month))
+        {
+            return null;
+        }
+
+        return new Transaction
+        {
+            Month = month,
+            Name = Template.Name,
+            PaidBy = Template.PaidBy,
+            Value = Template.Value,
+            Recurrence = this,
+            SharedWith = Template.SharedWith,
+            SplitType = Template.SplitType,
+        };
     }
 }
