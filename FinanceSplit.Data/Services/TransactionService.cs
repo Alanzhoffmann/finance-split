@@ -24,23 +24,11 @@ internal class TransactionService(AppDbContext context, TimeProvider timeProvide
         CancellationToken cancellationToken = default
     )
     {
-        HashSet<Guid> personIds = [command.PaidByPersonId, .. command.SharedWithIds];
-        var people = await context
-            .People.Where(p => personIds.Contains(p.Id))
-            .ToListAsync(cancellationToken: cancellationToken);
-
-        var paidByPerson = people.FirstOrDefault(p => p.Id == command.PaidByPersonId);
-        if (paidByPerson is null)
-        {
-            return null;
-        }
-
-        var sharedWith = people.Where(p => command.SharedWithIds.Contains(p.Id)).ToList();
-        if (sharedWith.Count < command.SharedWithIds.Count)
-        {
-            // Not every person shared with is accounted for
-            return null;
-        }
+        var (paidByPerson, sharedWith) = await GetPeopleForTransaction(
+            command.PaidByPersonId,
+            command.SharedWithIds,
+            cancellationToken
+        );
 
         var goal = command.GoalId is not null
             ? await context.Goals.FindAsync([command.GoalId.Value], cancellationToken)
@@ -81,23 +69,11 @@ internal class TransactionService(AppDbContext context, TimeProvider timeProvide
             || !transaction.SharedWith.Select(p => p.Id).SequenceEqual(command.SharedWithIds)
         )
         {
-            HashSet<Guid> personIds = [command.PaidByPersonId, .. command.SharedWithIds];
-            var people = await context
-                .People.Where(p => personIds.Contains(p.Id))
-                .ToListAsync(cancellationToken: cancellationToken);
-
-            var paidByPerson = people.FirstOrDefault(p => p.Id == command.PaidByPersonId);
-            if (paidByPerson is null)
-            {
-                return null;
-            }
-
-            var sharedWith = people.Where(p => command.SharedWithIds.Contains(p.Id)).ToList();
-            if (sharedWith.Count < command.SharedWithIds.Count)
-            {
-                // Not every person shared with is accounted for
-                return null;
-            }
+            var (paidByPerson, sharedWith) = await GetPeopleForTransaction(
+                command.PaidByPersonId,
+                command.SharedWithIds,
+                cancellationToken
+            );
 
             transaction.UpdatePaidBy(paidByPerson);
             transaction.UpdateSharedWith(sharedWith);
@@ -161,5 +137,24 @@ internal class TransactionService(AppDbContext context, TimeProvider timeProvide
             .ToListAsync(cancellationToken: cancellationToken);
 
         return [.. transactions.Select(t => t.ToDto())];
+    }
+
+    private async Task<(Person PaidByPerson, List<Person> SharedWith)> GetPeopleForTransaction(
+        Guid paidByPersonId,
+        IReadOnlyCollection<Guid> sharedWithIds,
+        CancellationToken cancellationToken
+    )
+    {
+        HashSet<Guid> personIds = [paidByPersonId, .. sharedWithIds];
+        var people = await context
+            .People.Where(p => personIds.Contains(p.Id))
+            .ToListAsync(cancellationToken: cancellationToken);
+
+        var paidByPerson = people.FirstOrDefault(p => p.Id == paidByPersonId);
+        var sharedWith = people.Where(p => sharedWithIds.Contains(p.Id)).ToList();
+
+        return paidByPerson is not null && sharedWith.Count == sharedWithIds.Count
+            ? (paidByPerson, sharedWith)
+            : throw new InvalidOperationException("Missing people in the database");
     }
 }
