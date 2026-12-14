@@ -4,7 +4,15 @@ namespace FinanceSplit.Client.Interfaces;
 
 public interface ITransactionDialogService
 {
-    Task<TransactionDto?> CreateTransactionAsync();
-    Task<TransactionDto?> EditTransactionAsync(TransactionDto transaction);
-    Task<bool> ShowDeleteTransactionConfirmationAsync(TransactionDto transaction);
+    Task<TransactionDto?> CreateTransactionAsync(CancellationToken cancellationToken = default);
+
+    Task<TransactionDto?> EditTransactionAsync(
+        TransactionDto transaction,
+        CancellationToken cancellationToken = default
+    );
+
+    Task<bool> ShowDeleteTransactionConfirmationAsync(
+        TransactionDto transaction,
+        CancellationToken cancellationToken = default
+    );
 }

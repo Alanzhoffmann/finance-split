@@ -8,13 +8,18 @@ namespace FinanceSplit.Client.Dialogs.Services;
 
 public sealed class PersonDialogService(IDialogService dialogService) : IPersonDialogService
 {
-    public Task<PersonDto?> CreatePersonAsync() => OpenPersonDialogAsync();
+    public Task<PersonDto?> CreatePersonAsync(CancellationToken cancellationToken = default) =>
+        OpenPersonDialogAsync();
 
-    public Task<PersonDto?> EditPersonAsync(PersonViewModel person) =>
-        OpenPersonDialogAsync(person);
+    public Task<PersonDto?> EditPersonAsync(
+        PersonViewModel person,
+        CancellationToken cancellationToken = default
+    ) => OpenPersonDialogAsync(person);
 
-    public async Task<bool> ShowDeletePersonConfirmationAsync(PersonViewModel person) =>
-        await dialogService.ShowGenericDeleteWarning();
+    public async Task<bool> ShowDeletePersonConfirmationAsync(
+        PersonViewModel person,
+        CancellationToken cancellationToken = default
+    ) => await dialogService.ShowGenericDeleteWarning();
 
     private async Task<PersonDto?> OpenPersonDialogAsync(PersonViewModel? person = null) =>
         await dialogService.ShowDialogWithResultAsync<PersonDto, PersonDialog>(

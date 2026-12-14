@@ -5,7 +5,15 @@ namespace FinanceSplit.Client.Interfaces;
 
 public interface IGoalDialogService
 {
-    Task<GoalDto?> CreateGoalAsync();
-    Task<GoalDto?> EditGoalAsync(GoalViewModel viewModel);
-    Task<bool> ShowDeleteGoalConfirmationAsync(GoalViewModel viewModel);
+    Task<GoalDto?> CreateGoalAsync(CancellationToken cancellationToken = default);
+
+    Task<GoalDto?> EditGoalAsync(
+        GoalViewModel viewModel,
+        CancellationToken cancellationToken = default
+    );
+
+    Task<bool> ShowDeleteGoalConfirmationAsync(
+        GoalViewModel viewModel,
+        CancellationToken cancellationToken = default
+    );
 }

@@ -5,9 +5,18 @@ namespace FinanceSplit.Client.Interfaces;
 
 public interface IIncomeRecordDialogService
 {
-    Task<IncomeRecordDto?> CreateIncomeAsync(Guid personId);
+    Task<IncomeRecordDto?> CreateIncomeAsync(
+        Guid personId,
+        CancellationToken cancellationToken = default
+    );
 
-    Task<IncomeRecordDto?> EditIncomeAsync(IncomeRecordViewModel incomeRecord);
+    Task<IncomeRecordDto?> EditIncomeAsync(
+        IncomeRecordViewModel incomeRecord,
+        CancellationToken cancellationToken = default
+    );
 
-    Task<bool> ShowDeleteIncomeConfirmationAsync(IncomeRecordViewModel incomeRecord);
+    Task<bool> ShowDeleteIncomeConfirmationAsync(
+        IncomeRecordViewModel incomeRecord,
+        CancellationToken cancellationToken = default
+    );
 }

@@ -11,14 +11,20 @@ public sealed class IncomeRecordDialogService(
     IBrowserViewportService viewportService
 ) : IIncomeRecordDialogService
 {
-    public Task<IncomeRecordDto?> CreateIncomeAsync(Guid personId) =>
-        OpenIncomeDialogAsync(personId);
+    public Task<IncomeRecordDto?> CreateIncomeAsync(
+        Guid personId,
+        CancellationToken cancellationToken = default
+    ) => OpenIncomeDialogAsync(personId);
 
-    public Task<IncomeRecordDto?> EditIncomeAsync(IncomeRecordViewModel incomeRecord) =>
-        OpenIncomeDialogAsync(incomeRecord);
+    public Task<IncomeRecordDto?> EditIncomeAsync(
+        IncomeRecordViewModel incomeRecord,
+        CancellationToken cancellationToken = default
+    ) => OpenIncomeDialogAsync(incomeRecord);
 
-    public async Task<bool> ShowDeleteIncomeConfirmationAsync(IncomeRecordViewModel incomeRecord) =>
-        await dialogService.ShowGenericDeleteWarning();
+    public async Task<bool> ShowDeleteIncomeConfirmationAsync(
+        IncomeRecordViewModel incomeRecord,
+        CancellationToken cancellationToken = default
+    ) => await dialogService.ShowGenericDeleteWarning();
 
     private async Task<IncomeRecordDto?> OpenIncomeDialogAsync(
         IncomeRecordViewModel incomeRecord

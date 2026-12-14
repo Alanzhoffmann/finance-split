@@ -5,9 +5,15 @@ namespace FinanceSplit.Client.Interfaces;
 
 public interface IPersonDialogService
 {
-    Task<PersonDto?> CreatePersonAsync();
+    Task<PersonDto?> CreatePersonAsync(CancellationToken cancellationToken = default);
 
-    Task<PersonDto?> EditPersonAsync(PersonViewModel person);
+    Task<PersonDto?> EditPersonAsync(
+        PersonViewModel person,
+        CancellationToken cancellationToken = default
+    );
 
-    Task<bool> ShowDeletePersonConfirmationAsync(PersonViewModel person);
+    Task<bool> ShowDeletePersonConfirmationAsync(
+        PersonViewModel person,
+        CancellationToken cancellationToken = default
+    );
 }
