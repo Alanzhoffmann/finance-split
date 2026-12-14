@@ -26,7 +26,7 @@ public sealed class TransactionDialogService(
 
     private async Task<TransactionDto?> OpenDialogAsync(TransactionDto? transaction = null) =>
         await dialogService.ShowDialogWithResultAsync<TransactionDto, TransactionDialog>(
-            new DialogParameters { ["Transaction"] = transaction },
+            new DialogParameters { [nameof(TransactionDialog.Transaction)] = transaction },
             new DialogOptions
             {
                 FullWidth = true,
