@@ -86,6 +86,11 @@ public class Transaction : BaseEntity, ISharedAmount
 
     public void UpdateGoal(Goal? goal)
     {
+        if (_goal?.Id == goal?.Id)
+        {
+            return;
+        }
+
         _goal = goal;
     }
 
