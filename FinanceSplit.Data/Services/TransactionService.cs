@@ -184,6 +184,7 @@ internal class TransactionService(AppDbContext context, TimeProvider timeProvide
             .Include(t => t.SharedWith)
                 .ThenInclude(p => p.IncomeRecords)
             .Include(t => t.Goal)
+            .Include(t => t.Recurrence)
             .AsNoTrackingWithIdentityResolution()
             .OrderBy(t => t.Name)
             .Where(t => normalizedMonths.Contains(t.Month))
