@@ -36,4 +36,10 @@ public static class DialogServiceExtensions
             return result == true;
         }
     }
+
+    extension(IBrowserViewportService viewportService)
+    {
+        public async Task<bool> IsMobileViewportAsync() =>
+            await viewportService.GetCurrentBreakpointAsync() < Breakpoint.Sm;
+    }
 }

@@ -43,7 +43,7 @@ public sealed class IncomeRecordDialogService(
             new DialogOptions
             {
                 FullWidth = true,
-                FullScreen = await viewportService.GetCurrentBreakpointAsync() < Breakpoint.Sm,
+                FullScreen = await viewportService.IsMobileViewportAsync(),
             }
         );
 }
