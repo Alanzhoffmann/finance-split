@@ -13,12 +13,13 @@
             <SplitTypeSelect @bind-Value="@ViewModel.SplitType" />
             <PersonSelect Label="Shared with"
                           HelperText="Who should be paying for this transaction"
-                          MultiSelection="@ViewModel.AllowMultiselect" 
+                          MultiSelection="@ViewModel.AllowMultiselect"
                           Value="@ViewModel.SharedWith.FirstOrDefault()"
                           ValueChanged="@(person => ViewModel.SharedWith = person is not null ? [person] : [])"
                           SelectedValues="@ViewModel.SharedWith"
                           SelectedValuesChanged="@(values => ViewModel.SharedWith = values?.ToList() ?? [])" />
             <GoalSelect @bind-Value="ViewModel.Goal" />
+            <MudCheckBox Label="Is recurring" @bind-Value="ViewModel.IsRecurring" />
 
             @if (ViewModel.IsRecurring)
             {

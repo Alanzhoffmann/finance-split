@@ -15,12 +15,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261113143441_MakeRecurrenceTransactionBased2";
+    public override string LastMigrationId => "20261214204940_UpdateRecurrence";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
-        modelBuilder.HasAnnotation("ProductVersion", "11.0.0");
+        modelBuilder.HasAnnotation("ProductVersion", "11.0.1");
 
         modelBuilder.Entity("FinanceSplit.Domain.Entities.Goal", b =>
             {
@@ -99,15 +99,56 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("People");
             });
 
-        modelBuilder.Entity("FinanceSplit.Domain.Entities.Transaction", b =>
+        modelBuilder.Entity("FinanceSplit.Domain.Entities.Recurrence", b =>
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("TEXT");
 
-                b.Property<string>("Discriminator")
+                b.Property<bool>("Ended")
+                    .HasColumnType("INTEGER");
+
+                b.Property<Guid?>("GoalId")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateOnly?>("LastMonth")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateOnly>("Month")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Name")
                     .IsRequired()
-                    .HasMaxLength(13)
+                    .HasColumnType("TEXT");
+
+                b.Property<int?>("NumberOfRecurrences")
+                    .HasColumnType("INTEGER");
+
+                b.Property<Guid>("PaidById")
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("SplitType")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("Type")
+                    .HasColumnType("INTEGER");
+
+                b.Property<decimal>("Value")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("GoalId");
+
+                b.HasIndex("PaidById");
+
+                b.ToTable("Recurrences");
+            });
+
+        modelBuilder.Entity("FinanceSplit.Domain.Entities.Transaction", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
                     .HasColumnType("TEXT");
 
                 b.Property<Guid?>("GoalId")
@@ -141,10 +182,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("RecurrenceId");
 
                 b.ToTable("Transactions");
-
-                b.HasDiscriminator<string>("Discriminator").HasValue("");
-
-                b.UseTphMappingStrategy();
             });
 
         modelBuilder.Entity("GoalPerson", b =>
@@ -162,6 +199,21 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("GoalPerson");
             });
 
+        modelBuilder.Entity("PersonRecurrence", b =>
+            {
+                b.Property<Guid>("RecurrenceId")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("SharedWithId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("RecurrenceId", "SharedWithId");
+
+                b.HasIndex("SharedWithId");
+
+                b.ToTable("PersonRecurrence");
+            });
+
         modelBuilder.Entity("PersonTransaction", b =>
             {
                 b.Property<Guid>("SharedTransactionsId")
@@ -175,25 +227,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("SharedWithId");
 
                 b.ToTable("PersonTransaction");
-            });
-
-        modelBuilder.Entity("FinanceSplit.Domain.Entities.Recurrence", b =>
-            {
-                b.HasBaseType("FinanceSplit.Domain.Entities.Transaction");
-
-                b.Property<bool>("Ended")
-                    .HasColumnType("INTEGER");
-
-                b.Property<DateOnly?>("LastMonth")
-                    .HasColumnType("TEXT");
-
-                b.Property<int?>("NumberOfRecurrences")
-                    .HasColumnType("INTEGER");
-
-                b.Property<int>("Type")
-                    .HasColumnType("INTEGER");
-
-                b.HasDiscriminator().HasValue("Recurrence");
             });
 
         modelBuilder.Entity("FinanceSplit.Domain.Entities.IncomeRecord", b =>
@@ -290,6 +323,23 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Settlements");
             });
 
+        modelBuilder.Entity("FinanceSplit.Domain.Entities.Recurrence", b =>
+            {
+                b.HasOne("FinanceSplit.Domain.Entities.Goal", "Goal")
+                    .WithMany()
+                    .HasForeignKey("GoalId");
+
+                b.HasOne("FinanceSplit.Domain.Entities.Person", "PaidBy")
+                    .WithMany()
+                    .HasForeignKey("PaidById")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Goal");
+
+                b.Navigation("PaidBy");
+            });
+
         modelBuilder.Entity("FinanceSplit.Domain.Entities.Transaction", b =>
             {
                 b.HasOne("FinanceSplit.Domain.Entities.Goal", "Goal")
@@ -316,6 +366,21 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("FinanceSplit.Domain.Entities.Goal", null)
                     .WithMany()
                     .HasForeignKey("GoalId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("FinanceSplit.Domain.Entities.Person", null)
+                    .WithMany()
+                    .HasForeignKey("SharedWithId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("PersonRecurrence", b =>
+            {
+                b.HasOne("FinanceSplit.Domain.Entities.Recurrence", null)
+                    .WithMany()
+                    .HasForeignKey("RecurrenceId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 

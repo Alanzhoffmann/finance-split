@@ -30,6 +30,28 @@ public static class TransactionMapper
         );
     }
 
+    public static TransactionDto ToDto(this Recurrence recurrence)
+    {
+        var calculatedShares = recurrence.CalculateShares(recurrence.Month);
+
+        return new TransactionDto(
+            recurrence.Id,
+            recurrence.Name,
+            recurrence.Value,
+            recurrence.Month,
+            recurrence.SplitType,
+            recurrence.PaidBy.ToListDto(),
+            recurrence.SharedWith.ToSharedWithDto(calculatedShares),
+            recurrence.Goal?.ToListDto(),
+            new(
+                recurrence.Id,
+                recurrence.Type,
+                recurrence.NumberOfRecurrences,
+                recurrence.LastMonth
+            )
+        );
+    }
+
     public static IReadOnlyList<TransactionShareDto> ToSharedWithDto(
         this IEnumerable<Person> sharedWith,
         IReadOnlyDictionary<Person, decimal> calculatedShares

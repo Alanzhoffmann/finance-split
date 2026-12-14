@@ -50,7 +50,13 @@ internal class TransactionService(AppDbContext context, TimeProvider timeProvide
         {
             var newRecurrence = new Recurrence
             {
-                Template = transaction,
+                Name = transaction.Name,
+                Month = transaction.Month,
+                Value = transaction.Value,
+                PaidBy = transaction.PaidBy,
+                SplitType = transaction.SplitType,
+                SharedWith = transaction.SharedWith,
+                Goal = transaction.Goal,
                 NumberOfRecurrences = recurrenceSetup.NumberOfRecurrences,
                 LastMonth = recurrenceSetup.LastMonth,
                 Type = recurrenceSetup.Type,
@@ -132,14 +138,14 @@ internal class TransactionService(AppDbContext context, TimeProvider timeProvide
 
             context.Recurrences.Add(newRecurrence);
 
-            return newRecurrence.Template.ToDto();
+            return newRecurrence.ToDto();
         }
         else if (command.RecurrenceSetup.UpdateRecurrence is UpdateRecurrenceOption.All)
         {
             recurrence.Update(command.Name, command.Month, command.Value, command.SplitType);
         }
 
-        return recurrence.Template.ToDto();
+        return recurrence.ToDto();
     }
 
     public async Task DeleteTransactionAsync(
@@ -186,7 +192,8 @@ internal class TransactionService(AppDbContext context, TimeProvider timeProvide
         List<TransactionDto> transactionList = [.. transactions.Select(t => t.ToDto())];
 
         var recurrences = await context
-            .Recurrences.Where(r => !r.Ended)
+            .Recurrences.Include(r => r.Transactions)
+            .Where(r => !r.Ended)
             .ToListAsync(cancellationToken: cancellationToken);
         foreach (var month in months)
         {

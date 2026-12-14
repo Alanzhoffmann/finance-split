@@ -1,12 +1,60 @@
 ﻿using FinanceSplit.Contracts.Transactions.Enums;
+using FinanceSplit.Domain.Interfaces;
 
 namespace FinanceSplit.Domain.Entities;
 
-public class Recurrence : BaseEntity
+public class Recurrence : BaseEntity, ISharedAmount
 {
-    public required Transaction Template { get; init; }
-    public DateOnly Month => Template.Month;
+    private string? _name;
+    private decimal _value;
+    private DateOnly _month;
+    private SplitType _splitType = SplitType.Even;
+    private Person? _paidBy;
+    private List<Person> _sharedWith = [];
+    private Goal? _goal;
     private readonly List<Transaction> _transactions = [];
+
+    public required string Name
+    {
+        get => _name ?? throw new NullReferenceException("_name is null");
+        init => _name = value;
+    }
+
+    public required decimal Value
+    {
+        get => _value;
+        init => _value = value;
+    }
+
+    public required DateOnly Month
+    {
+        get => _month;
+        init => _month = value.Day == 1 ? value : new(value.Year, value.Month, 1);
+    }
+
+    public SplitType SplitType
+    {
+        get => _splitType;
+        init => _splitType = value;
+    }
+
+    public required Person PaidBy
+    {
+        get => _paidBy ?? throw new NullReferenceException("_paidBy is null");
+        init => _paidBy = value;
+    }
+
+    public IReadOnlyList<Person> SharedWith
+    {
+        get => _sharedWith;
+        init => _sharedWith = [.. value];
+    }
+    public Goal? Goal
+    {
+        get => _goal;
+        init => _goal = value;
+    }
+
     public RecurrenceType Type { get; init; }
     public int? NumberOfRecurrences { get; init; }
     public IReadOnlyList<Transaction> Transactions
@@ -46,7 +94,13 @@ public class Recurrence : BaseEntity
 
         return new()
         {
-            Template = transaction,
+            Name = transaction.Name,
+            Month = transaction.Month,
+            Value = transaction.Value,
+            SplitType = transaction.SplitType,
+            PaidBy = transaction.PaidBy,
+            SharedWith = transaction.SharedWith,
+            Goal = transaction.Goal,
             NumberOfRecurrences = numberOfInstallments,
             Transactions = transactions,
             Ended = true,
@@ -105,15 +159,12 @@ public class Recurrence : BaseEntity
 
         return new Recurrence
         {
-            Template = new()
-            {
-                Name = name,
-                Month = month,
-                Value = value,
-                PaidBy = paidByPerson,
-                SplitType = splitType,
-                SharedWith = sharedWith,
-            },
+            Name = name,
+            Month = month,
+            Value = value,
+            PaidBy = paidByPerson,
+            SplitType = splitType,
+            SharedWith = sharedWith,
             NumberOfRecurrences = numberOfRecurrences is not null
                 ? numberOfRecurrences - Transactions.Count
                 : null,
@@ -124,7 +175,10 @@ public class Recurrence : BaseEntity
 
     public void Update(string name, DateOnly month, decimal value, SplitType splitType)
     {
-        Template.Update(name, month, value, splitType);
+        _name = name;
+        _month = month;
+        _value = value;
+        _splitType = splitType;
 
         foreach (var item in Transactions)
         {
@@ -134,7 +188,12 @@ public class Recurrence : BaseEntity
 
     public void UpdatePaidBy(Person paidByPerson)
     {
-        Template.UpdatePaidBy(paidByPerson);
+        if (paidByPerson.Id == PaidBy.Id)
+        {
+            return;
+        }
+
+        _paidBy = paidByPerson;
 
         foreach (var item in Transactions)
         {
@@ -144,11 +203,31 @@ public class Recurrence : BaseEntity
 
     public void UpdateSharedWith(List<Person> sharedWith)
     {
-        Template.UpdateSharedWith(sharedWith);
+        if (sharedWith.Select(p => p.Id).SequenceEqual(SharedWith.Select(p => p.Id)))
+        {
+            return;
+        }
+
+        _sharedWith = sharedWith;
 
         foreach (var item in Transactions)
         {
             item.UpdateSharedWith(sharedWith);
+        }
+    }
+
+    public void UpdateGoal(Goal? goal)
+    {
+        if (_goal?.Id == goal?.Id)
+        {
+            return;
+        }
+
+        _goal = goal;
+
+        foreach (var item in Transactions)
+        {
+            item.UpdateGoal(goal);
         }
     }
 
@@ -184,12 +263,13 @@ public class Recurrence : BaseEntity
         return new Transaction
         {
             Month = month,
-            Name = Template.Name,
-            PaidBy = Template.PaidBy,
-            Value = Template.Value,
+            Name = Name,
+            PaidBy = PaidBy,
+            Value = Value,
             Recurrence = this,
-            SharedWith = Template.SharedWith,
-            SplitType = Template.SplitType,
+            SharedWith = SharedWith,
+            SplitType = SplitType,
+            Goal = Goal,
         };
     }
 }
