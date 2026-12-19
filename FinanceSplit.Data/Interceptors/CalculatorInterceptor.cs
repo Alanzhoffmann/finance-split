@@ -1,6 +1,7 @@
 ﻿using FinanceSplit.Data.BackgroundServices;
 using FinanceSplit.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace FinanceSplit.Data.Interceptors;
@@ -9,59 +10,60 @@ internal partial class CalculatorInterceptor(
     CalculatorBackgroundService calculatorBackgroundService
 ) : SaveChangesInterceptor
 {
-    private HashSet<CalculatorKey> _calculatorEvents = [];
+    private readonly AsyncLocal<HashSet<CalculatorKey>?> _calculatorEvents = new();
 
-    public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
+    public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
         DbContextEventData eventData,
         InterceptionResult<int> result,
         CancellationToken cancellationToken = default
     )
     {
-        if (eventData.Context is not AppDbContext context)
+        if (eventData.Context is not null)
         {
-            return await base.SavingChangesAsync(eventData, result, cancellationToken);
+            var calculatorKeys = eventData
+                .Context.ChangeTracker.Entries()
+                .Where(e =>
+                    e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted
+                )
+                .SelectMany(GetCalculatorKeys);
+
+            _calculatorEvents.Value = [.. calculatorKeys];
         }
 
-        _calculatorEvents.Clear();
-
-        var updatedIncomeMonths = context
-            .ChangeTracker.Entries<IncomeRecord>()
-            .Where(e => e.State is EntityState.Added or EntityState.Modified)
-            .Select(i => new IncomeRecordChanged(i.Entity.Month));
-
-        var deletedIncomeMonths = context
-            .ChangeTracker.Entries<IncomeRecord>()
-            .Where(e => e.State is EntityState.Deleted)
-            .Select(i => new IncomeRecordDeleted(i.Entity.Month));
-
-        var updatedTransactions = context
-            .ChangeTracker.Entries<Transaction>()
-            .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
-            .Select(i => new TransactionChanged(i.Entity.Month));
-
-        _calculatorEvents =
-        [
-            .. updatedIncomeMonths,
-            .. deletedIncomeMonths,
-            .. updatedTransactions,
-        ];
-
-        return await base.SavingChangesAsync(eventData, result, cancellationToken);
+        return base.SavingChangesAsync(eventData, result, cancellationToken);
     }
 
-    public override async ValueTask<int> SavedChangesAsync(
+    public override ValueTask<int> SavedChangesAsync(
         SaveChangesCompletedEventData eventData,
         int result,
         CancellationToken cancellationToken = default
     )
     {
-        foreach (var item in _calculatorEvents)
+        var calculatorEvents = _calculatorEvents.Value;
+        _calculatorEvents.Value = null;
+
+        if (calculatorEvents is { Count: > 0 })
         {
-            calculatorBackgroundService.Queue.TryEnqueue(item);
+            calculatorBackgroundService.Queue.TryEnqueue(calculatorEvents);
         }
 
-        _calculatorEvents.Clear();
+        return base.SavedChangesAsync(eventData, result, cancellationToken);
+    }
 
-        return await base.SavedChangesAsync(eventData, result, cancellationToken);
+    private static IEnumerable<CalculatorKey> GetCalculatorKeys(EntityEntry entityEntry)
+    {
+        return (entityEntry.Entity, entityEntry.State) switch
+        {
+            (IncomeRecord i, EntityState.Added or EntityState.Modified) =>
+            [
+                new IncomeRecordChanged(i.Month),
+            ],
+            (IncomeRecord i, EntityState.Deleted) => [new IncomeRecordChanged(i.Month)],
+            (Transaction t, EntityState.Added or EntityState.Modified or EntityState.Deleted) =>
+            [
+                new TransactionChanged(t.Month),
+            ],
+            (_, _) => [],
+        };
     }
 }

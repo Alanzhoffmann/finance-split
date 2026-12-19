@@ -37,6 +37,14 @@ internal sealed class CoalescingWorkQueue<TKey>
         return written;
     }
 
+    public void TryEnqueue(IEnumerable<TKey> keys)
+    {
+        foreach (var key in keys)
+        {
+            TryEnqueue(key);
+        }
+    }
+
     public async IAsyncEnumerable<TKey> ReadAllAsync(
         [EnumeratorCancellation] CancellationToken cancellationToken = default
     )
