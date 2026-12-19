@@ -50,20 +50,13 @@ internal partial class CalculatorInterceptor(
         return base.SavedChangesAsync(eventData, result, cancellationToken);
     }
 
-    private static IEnumerable<CalculatorKey> GetCalculatorKeys(EntityEntry entityEntry)
-    {
-        return (entityEntry.Entity, entityEntry.State) switch
+    private static IEnumerable<CalculatorKey> GetCalculatorKeys(EntityEntry entityEntry) =>
+        (entityEntry.Entity, entityEntry.State) switch
         {
-            (IncomeRecord i, EntityState.Added or EntityState.Modified) =>
-            [
-                new IncomeRecordChanged(i.Month),
-            ],
-            (IncomeRecord i, EntityState.Deleted) => [new IncomeRecordChanged(i.Month)],
-            (Transaction t, EntityState.Added or EntityState.Modified or EntityState.Deleted) =>
-            [
-                new TransactionChanged(t.Month),
-            ],
+            (_, EntityState.Unchanged or EntityState.Detached) => [],
+            (IncomeRecord i, EntityState.Deleted) => [new IncomeRecordDeleted(i.Month)],
+            (IncomeRecord i, _) => [new IncomeRecordChanged(i.Month)],
+            (Transaction t, _) => [new TransactionChanged(t.Month)],
             (_, _) => [],
         };
-    }
 }
