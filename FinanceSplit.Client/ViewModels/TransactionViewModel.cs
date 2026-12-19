@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using CommunityToolkit.Mvvm.ComponentModel;
+using FinanceSplit.Client.Interfaces;
 using FinanceSplit.Contracts.Goals.DTOs;
 using FinanceSplit.Contracts.People.DTOs;
 using FinanceSplit.Contracts.People.Services;
@@ -13,7 +14,8 @@ namespace FinanceSplit.Client.ViewModels;
 
 public partial class TransactionViewModel(
     IPersonService personService,
-    ITransactionService transactionService
+    ITransactionService transactionService,
+    ITransactionDialogService dialogService
 ) : ObservableObject
 {
     public async Task InitAsync(TransactionDto? transaction = null)
@@ -30,6 +32,14 @@ public partial class TransactionViewModel(
             PaidByPerson = transaction.PaidBy;
             SharedWith = [.. transaction.SharedWith.Select(p => p.Person)];
             Goal = transaction.Goal;
+            if (transaction.Recurrence is not null)
+            {
+                IsRecurring = true;
+                RecurrenceId = transaction.Recurrence.Id;
+                RecurrenceType = transaction.Recurrence.Type;
+                NumberOfRecurrences = transaction.Recurrence.NumberOfRecurrences ?? 0;
+                LastMonth = transaction.Recurrence.LastMonth;
+            }
         }
         else
         {
@@ -41,6 +51,11 @@ public partial class TransactionViewModel(
             PaidByPerson = People[0];
         }
     }
+
+    public static IReadOnlyList<(RecurrenceType Value, string Name)> RecurrenceTypes { get; } =
+        Enum.GetValues<RecurrenceType>()
+            .Select(r => (r, r.ToStringFast(useMetadataAttributes: true)))
+            .ToList();
 
     public bool IsEditing => Id is not null;
 
@@ -66,51 +81,119 @@ public partial class TransactionViewModel(
 
     public bool AllowMultiselect => SplitType is not SplitType.None;
 
-    public CreateTransactionCommand CreateCommand
-    {
-        get
-        {
-            if (SplitType is SplitType.None && SharedWith.Count > 1)
-            {
-                SharedWith = [SharedWith.First()];
-            }
+    public bool IsRecurring { get; set; }
 
-            return new CreateTransactionCommand(
-                Name ?? throw new NullReferenceException("Name is null"),
-                Month ?? throw new NullReferenceException("Month is null"),
-                Amount,
-                PaidByPerson?.Id ?? throw new NullReferenceException("PaidByPerson is null"),
-                SplitType,
-                [.. SharedWith.Select(p => p.Id)],
-                Goal?.Id
-            );
+    public Guid? RecurrenceId { get; set; }
+
+    public RecurrenceType RecurrenceType { get; set; }
+
+    public bool IsRecurringPeriodOfTime => RecurrenceType is RecurrenceType.PeriodOfTime;
+    public bool IsRecurringNumberOfTimes => RecurrenceType is RecurrenceType.NumberOfTimes;
+
+    public int NumberOfRecurrences { get; set; }
+    public DateOnly? LastMonth { get; set; }
+    public bool IsSplit { get; set; }
+
+    public CreateTransactionCommand GetCreateCommand()
+    {
+        if (SplitType is SplitType.None && SharedWith.Count > 1)
+        {
+            SharedWith = [SharedWith.First()];
         }
+
+        return new CreateTransactionCommand(
+            Name ?? throw new NullReferenceException("Name is null"),
+            Month ?? throw new NullReferenceException("Month is null"),
+            Amount,
+            PaidByPerson?.Id ?? throw new NullReferenceException("PaidByPerson is null"),
+            SplitType,
+            [.. SharedWith.Select(p => p.Id)],
+            Goal?.Id,
+            RecurrenceSetup: GetRecurrenceSetup()
+        );
     }
 
-    public UpdateTransactionCommand UpdateCommand
+    private RecurrenceTransactionSetup? GetRecurrenceSetup()
     {
-        get
+        RecurrenceTransactionSetup? recurrenceSetup = null;
+        if (IsRecurring)
         {
-            var createCommand = CreateCommand;
-            return new UpdateTransactionCommand(
-                Id ?? throw new NullReferenceException("Id is null"),
-                createCommand.Name,
-                createCommand.Date,
-                createCommand.Value,
-                createCommand.PaidByPersonId,
-                createCommand.SplitType,
-                createCommand.SharedWithIds,
-                createCommand.GoalId
+            recurrenceSetup = new RecurrenceTransactionSetup(
+                IsRecurringNumberOfTimes ? NumberOfRecurrences : null,
+                IsRecurringPeriodOfTime && LastMonth.HasValue ? LastMonth.Value : null
             );
         }
+
+        return recurrenceSetup;
+    }
+
+    public UpdateTransactionCommand GetUpdateCommand()
+    {
+        var createCommand = GetCreateCommand();
+
+        return new UpdateTransactionCommand(
+            Id ?? throw new NullReferenceException("Id is null"),
+            createCommand.Name,
+            createCommand.Month,
+            createCommand.Value,
+            createCommand.PaidByPersonId,
+            createCommand.SplitType,
+            createCommand.SharedWithIds,
+            createCommand.GoalId
+        );
+    }
+
+    public async Task<UpdateRecurrenceCommand?> GetUpdateRecurringTransactionCommandAsync(
+        UpdateRecurrenceOption updateRecurrence
+    )
+    {
+        var updateCommand = GetUpdateCommand();
+
+        return new UpdateRecurrenceCommand(
+            RecurrenceId ?? throw new NullReferenceException("RecurrenceId is null"),
+            updateCommand.Name,
+            updateCommand.Month,
+            updateCommand.Value,
+            updateCommand.PaidByPersonId,
+            updateCommand.SplitType,
+            updateCommand.SharedWithIds,
+            GetRecurrenceSetup() with
+            {
+                UpdateRecurrence = updateRecurrence,
+            }
+        );
     }
 
     public async Task<TransactionDto?> SaveTransactionAsync(
         CancellationToken cancellationToken = default
-    ) =>
-        !IsEditing
-            ? await transactionService.CreateTransactionAsync(CreateCommand, cancellationToken)
-            : await transactionService.UpdateTransactionAsync(UpdateCommand, cancellationToken);
+    )
+    {
+        if (!IsEditing)
+        {
+            return await transactionService.CreateTransactionAsync(
+                GetCreateCommand(),
+                cancellationToken
+            );
+        }
+        else if (
+            RecurrenceId is not null
+            && await dialogService.GetRecurrenceUpdateTypeAsync(cancellationToken)
+                is UpdateRecurrenceOption recurrenceOption
+        )
+        {
+            var command = await GetUpdateRecurringTransactionCommandAsync(recurrenceOption);
+            return command is not null
+                ? await transactionService.UpdateRecurrenceAsync(command, cancellationToken)
+                : null;
+        }
+        else
+        {
+            return await transactionService.UpdateTransactionAsync(
+                GetUpdateCommand(),
+                cancellationToken
+            );
+        }
+    }
 
     partial void OnSplitTypeChanged(SplitType value)
     {

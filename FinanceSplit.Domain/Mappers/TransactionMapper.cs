@@ -18,7 +18,37 @@ public static class TransactionMapper
             transaction.SplitType,
             transaction.PaidBy.ToListDto(),
             transaction.SharedWith.ToSharedWithDto(calculatedShares),
-            transaction.Goal?.ToListDto()
+            transaction.Goal?.ToListDto(),
+            transaction.Recurrence is null
+                ? null
+                : new(
+                    transaction.Recurrence.Id,
+                    transaction.Recurrence.Type,
+                    transaction.Recurrence.NumberOfRecurrences,
+                    transaction.Recurrence.LastMonth
+                )
+        );
+    }
+
+    public static TransactionDto ToDto(this Recurrence recurrence)
+    {
+        var calculatedShares = recurrence.CalculateShares(recurrence.Month);
+
+        return new TransactionDto(
+            recurrence.Id,
+            recurrence.Name,
+            recurrence.Value,
+            recurrence.Month,
+            recurrence.SplitType,
+            recurrence.PaidBy.ToListDto(),
+            recurrence.SharedWith.ToSharedWithDto(calculatedShares),
+            recurrence.Goal?.ToListDto(),
+            new(
+                recurrence.Id,
+                recurrence.Type,
+                recurrence.NumberOfRecurrences,
+                recurrence.LastMonth
+            )
         );
     }
 

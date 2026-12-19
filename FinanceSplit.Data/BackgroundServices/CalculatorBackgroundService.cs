@@ -44,6 +44,13 @@ internal partial class CalculatorBackgroundService(
                     case TransactionChanged transactionChanged:
                         CalculateTransactionChanged(transactionChanged);
                         break;
+                    case RecurrenceChanged recurrenceChanged:
+                        await CalculateRecurrenceChangedAsync(
+                            scope.ServiceProvider,
+                            recurrenceChanged,
+                            stoppingToken
+                        );
+                        break;
                     case CalculateSummary calculateSummary:
                         await RunCalculateSummaryAsync(
                             scope.ServiceProvider,
@@ -120,6 +127,21 @@ internal partial class CalculatorBackgroundService(
         LogCalculatingSummaryForTransactionChanged(transactionChanged);
 
         Queue.TryEnqueue(new CalculateSummary(transactionChanged.Month));
+    }
+
+    private async Task CalculateRecurrenceChangedAsync(
+        IServiceProvider serviceProvider,
+        RecurrenceChanged recurrenceChanged,
+        CancellationToken cancellationToken = default
+    )
+    {
+        LogCalculatingSummaryForRecurrenceChanged(recurrenceChanged);
+
+        await EnqueueMonthsSinceAsync(
+            recurrenceChanged.Month,
+            serviceProvider.GetRequiredService<AppDbContext>(),
+            cancellationToken
+        );
     }
 
     private async Task RunCalculateSummaryAsync(
@@ -208,6 +230,12 @@ internal partial class CalculatorBackgroundService(
         Message = "Calculating summary for transaction changed {TransactionChanged}"
     )]
     partial void LogCalculatingSummaryForTransactionChanged(TransactionChanged transactionChanged);
+
+    [LoggerMessage(
+        Level = LogLevel.Information,
+        Message = "Calculating summary for recurrence changed {RecurrenceChanged}"
+    )]
+    partial void LogCalculatingSummaryForRecurrenceChanged(RecurrenceChanged recurrenceChanged);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Calculating summary for month {Month}")]
     partial void LogCalculatingSummary(DateOnly month);
