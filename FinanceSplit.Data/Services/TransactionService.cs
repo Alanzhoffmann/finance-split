@@ -37,13 +37,14 @@ internal class TransactionService(AppDbContext context, TimeProvider timeProvide
         var newTransaction = new Transaction
         {
             Name = command.Name,
-            Month = command.Date,
+            Month = command.Month,
             Value = command.Amount,
             PaidBy = paidByPerson,
             SplitType = command.SplitType,
             SharedWith = sharedWith,
             Goal = goal,
         };
+
         context.Transactions.Add(newTransaction);
 
         await context.SaveChangesAsync(cancellationToken);
@@ -59,6 +60,7 @@ internal class TransactionService(AppDbContext context, TimeProvider timeProvide
         var transaction = await context
             .Transactions.Include(t => t.Goal)
             .FirstOrDefaultAsync(t => t.Id == command.Id, cancellationToken);
+
         if (transaction is null)
         {
             return null;
@@ -88,7 +90,7 @@ internal class TransactionService(AppDbContext context, TimeProvider timeProvide
             transaction.UpdateGoal(goal);
         }
 
-        transaction.Update(command.Name, command.Date, command.Amount, command.SplitType);
+        transaction.Update(command.Name, command.Month, command.Amount, command.SplitType);
 
         await context.SaveChangesAsync(cancellationToken);
 
@@ -104,6 +106,7 @@ internal class TransactionService(AppDbContext context, TimeProvider timeProvide
             [command.Id],
             cancellationToken
         );
+
         if (transactionToDelete is null)
         {
             // TODO figure out 404s here

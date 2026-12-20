@@ -4,7 +4,7 @@ namespace FinanceSplit.Contracts.Transactions.Commands;
 
 public record CreateTransactionCommand(
     string Name,
-    DateOnly Date,
+    DateOnly Month,
     decimal Amount,
     Guid PaidByPersonId,
     SplitType SplitType,
