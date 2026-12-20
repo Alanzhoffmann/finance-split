@@ -38,7 +38,7 @@ internal class TransactionService(AppDbContext context, TimeProvider timeProvide
         {
             Name = command.Name,
             Month = command.Date,
-            Value = command.Value,
+            Value = command.Amount,
             PaidBy = paidByPerson,
             SplitType = command.SplitType,
             SharedWith = sharedWith,
@@ -88,7 +88,7 @@ internal class TransactionService(AppDbContext context, TimeProvider timeProvide
             transaction.UpdateGoal(goal);
         }
 
-        transaction.Update(command.Name, command.Date, command.Value, command.SplitType);
+        transaction.Update(command.Name, command.Date, command.Amount, command.SplitType);
 
         await context.SaveChangesAsync(cancellationToken);
 

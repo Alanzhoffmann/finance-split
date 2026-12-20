@@ -96,7 +96,7 @@ public partial class TransactionViewModel(
                 Id ?? throw new NullReferenceException("Id is null"),
                 createCommand.Name,
                 createCommand.Date,
-                createCommand.Value,
+                createCommand.Amount,
                 createCommand.PaidByPersonId,
                 createCommand.SplitType,
                 createCommand.SharedWithIds,

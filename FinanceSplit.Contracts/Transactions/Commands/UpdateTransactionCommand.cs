@@ -7,7 +7,7 @@ public record UpdateTransactionCommand(
     [property: JsonIgnore] Guid Id,
     string Name,
     DateOnly Date,
-    decimal Value,
+    decimal Amount,
     Guid PaidByPersonId,
     SplitType SplitType,
     IReadOnlyCollection<Guid> SharedWithIds,

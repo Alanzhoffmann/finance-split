@@ -56,11 +56,11 @@ public class Transaction : BaseEntity, ISharedAmount
         init => _goal = value;
     }
 
-    public void Update(string name, DateOnly month, decimal value, SplitType splitType)
+    public void Update(string name, DateOnly month, decimal amount, SplitType splitType)
     {
         _name = name;
         _month = month;
-        _value = value;
+        _value = amount;
         _splitType = splitType;
     }
 
