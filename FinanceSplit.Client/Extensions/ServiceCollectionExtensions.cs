@@ -3,6 +3,7 @@ using FinanceSplit.Client.Dialogs.Services;
 using FinanceSplit.Client.Interfaces;
 using FinanceSplit.Client.ViewModels;
 using FinanceSplit.Client.ViewModels.Factories;
+using ZiggyCreatures.Caching.Fusion;
 
 namespace FinanceSplit.Client.Extensions;
 
@@ -27,5 +28,6 @@ public static class ServiceCollectionExtensions
         services.AddTransient<IIncomeRecordDialogService, IncomeRecordDialogService>();
 
         services.AddSingleton<IMessenger>(WeakReferenceMessenger.Default);
+        services.AddFusionCache().AsHybridCache();
     }
 }
