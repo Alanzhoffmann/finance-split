@@ -2,27 +2,42 @@
 using FinanceSplit.Contracts.Goals.Commands;
 using FinanceSplit.Contracts.Goals.DTOs;
 using FinanceSplit.Contracts.Goals.Services;
+using Microsoft.Extensions.Caching.Hybrid;
 
 namespace FinanceSplit.Client.Clients;
 
-internal partial class GoalService(HttpClient client) : IGoalService
+internal partial class GoalService(HttpClient client, HybridCache cache) : IGoalService
 {
+    private const string _goalsCacheTag = "goals";
+
     public async Task<IReadOnlyList<GoalDto>?> GetGoalsAsync(
         CancellationToken cancellationToken = default
     ) =>
-        await client.GetFromJsonAsync(
-            "api/goals",
-            GoalSerializerContext.Default.IReadOnlyListGoalDto,
-            cancellationToken
+        await cache.GetOrCreateAsync(
+            "Goals",
+            async (ct) =>
+                await client.GetFromJsonAsync(
+                    "api/goals",
+                    GoalSerializerContext.Default.IReadOnlyListGoalDto,
+                    ct
+                ),
+            tags: [_goalsCacheTag],
+            cancellationToken: cancellationToken
         );
 
     public async Task<IReadOnlyList<GoalListDto>?> GetGoalsListAsync(
         CancellationToken cancellationToken = default
     ) =>
-        await client.GetFromJsonAsync(
-            "api/goals/list",
-            GoalSerializerContext.Default.IReadOnlyListGoalListDto,
-            cancellationToken
+        await cache.GetOrCreateAsync(
+            "GoalsList",
+            async (ct) =>
+                await client.GetFromJsonAsync(
+                    "api/goals/list",
+                    GoalSerializerContext.Default.IReadOnlyListGoalListDto,
+                    ct
+                ),
+            tags: [_goalsCacheTag],
+            cancellationToken: cancellationToken
         );
 
     public async Task<GoalDto?> CreateGoalAsync(
@@ -36,7 +51,11 @@ internal partial class GoalService(HttpClient client) : IGoalService
             GoalSerializerContext.Default.CreateGoalCommand,
             cancellationToken
         );
+
         response.EnsureSuccessStatusCode();
+
+        await cache.RemoveByTagAsync(_goalsCacheTag, cancellationToken);
+
         return await response.Content.ReadFromJsonAsync(
             GoalSerializerContext.Default.GoalDto,
             cancellationToken
@@ -54,7 +73,11 @@ internal partial class GoalService(HttpClient client) : IGoalService
             GoalSerializerContext.Default.UpdateGoalCommand,
             cancellationToken
         );
+
         response.EnsureSuccessStatusCode();
+
+        await cache.RemoveByTagAsync(_goalsCacheTag, cancellationToken);
+
         return await response.Content.ReadFromJsonAsync(
             GoalSerializerContext.Default.GoalDto,
             cancellationToken
@@ -67,7 +90,10 @@ internal partial class GoalService(HttpClient client) : IGoalService
     )
     {
         var response = await client.DeleteAsync($"api/goals/{command.Id}", cancellationToken);
+
         response.EnsureSuccessStatusCode();
+
+        await cache.RemoveByTagAsync(_goalsCacheTag, cancellationToken);
     }
 
     [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
