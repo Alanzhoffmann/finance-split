@@ -1,59 +1,10 @@
 ﻿using FinanceSplit.Contracts.Transactions.Enums;
-using FinanceSplit.Domain.Interfaces;
 
 namespace FinanceSplit.Domain.Entities;
 
-public class Recurrence : BaseEntity, ISharedAmount
+public class Recurrence : TransactionTemplate
 {
-    private string? _name;
-    private decimal _value;
-    private DateOnly _month;
-    private SplitType _splitType = SplitType.Even;
-    private Person? _paidBy;
-    private List<Person> _sharedWith = [];
-    private Goal? _goal;
     private readonly List<Transaction> _transactions = [];
-
-    public required string Name
-    {
-        get => _name ?? throw new NullReferenceException("_name is null");
-        init => _name = value;
-    }
-
-    public required decimal Value
-    {
-        get => _value;
-        init => _value = value;
-    }
-
-    public required DateOnly Month
-    {
-        get => _month;
-        init => _month = value.Day == 1 ? value : new(value.Year, value.Month, 1);
-    }
-
-    public SplitType SplitType
-    {
-        get => _splitType;
-        init => _splitType = value;
-    }
-
-    public required Person PaidBy
-    {
-        get => _paidBy ?? throw new NullReferenceException("_paidBy is null");
-        init => _paidBy = value;
-    }
-
-    public IReadOnlyList<Person> SharedWith
-    {
-        get => _sharedWith;
-        init => _sharedWith = [.. value];
-    }
-    public Goal? Goal
-    {
-        get => _goal;
-        init => _goal = value;
-    }
 
     public RecurrenceType Type { get; init; }
     public int? NumberOfRecurrences { get; init; }
@@ -173,12 +124,9 @@ public class Recurrence : BaseEntity, ISharedAmount
         };
     }
 
-    public void Update(string name, DateOnly month, decimal value, SplitType splitType)
+    public override void Update(string name, DateOnly month, decimal value, SplitType splitType)
     {
-        _name = name;
-        _month = month;
-        _value = value;
-        _splitType = splitType;
+        base.Update(name, month, value, splitType);
 
         foreach (var item in Transactions)
         {
@@ -186,14 +134,14 @@ public class Recurrence : BaseEntity, ISharedAmount
         }
     }
 
-    public void UpdatePaidBy(Person paidByPerson)
+    public override void UpdatePaidBy(Person paidByPerson)
     {
         if (paidByPerson.Id == PaidBy.Id)
         {
             return;
         }
 
-        _paidBy = paidByPerson;
+        base.UpdatePaidBy(paidByPerson);
 
         foreach (var item in Transactions)
         {
@@ -201,14 +149,14 @@ public class Recurrence : BaseEntity, ISharedAmount
         }
     }
 
-    public void UpdateSharedWith(List<Person> sharedWith)
+    public override void UpdateSharedWith(List<Person> sharedWith)
     {
         if (sharedWith.Select(p => p.Id).SequenceEqual(SharedWith.Select(p => p.Id)))
         {
             return;
         }
 
-        _sharedWith = sharedWith;
+        base.UpdateSharedWith(sharedWith);
 
         foreach (var item in Transactions)
         {
@@ -216,14 +164,14 @@ public class Recurrence : BaseEntity, ISharedAmount
         }
     }
 
-    public void UpdateGoal(Goal? goal)
+    public override void UpdateGoal(Goal? goal)
     {
-        if (_goal?.Id == goal?.Id)
+        if (goal?.Id == Goal?.Id)
         {
             return;
         }
 
-        _goal = goal;
+        base.UpdateGoal(goal);
 
         foreach (var item in Transactions)
         {
