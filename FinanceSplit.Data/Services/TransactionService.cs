@@ -210,20 +210,19 @@ internal class TransactionService(AppDbContext context, TimeProvider timeProvide
             .ToListAsync(cancellationToken: cancellationToken);
 
         List<TransactionDto> transactionList = [.. transactions.Select(t => t.ToDto())];
+        var transactionIds = transactionList.Select(t => t.Id);
 
         var recurrences = await context
             .Recurrences.Include(r => r.Transactions)
-            .Where(r => !r.Ended)
+            .Where(r => !r.Ended && !r.Transactions.Any(t => transactionIds.Contains(t.Id)))
             .ToListAsync(cancellationToken: cancellationToken);
+
         foreach (var month in months)
         {
             foreach (var recurrence in recurrences)
             {
                 var recurringTransactionForMonth = recurrence.GetTransactionForMonth(month);
-                if (
-                    recurringTransactionForMonth is null
-                    || transactionList.Any(t => t.Id == recurringTransactionForMonth.Id)
-                )
+                if (recurringTransactionForMonth is null)
                 {
                     continue;
                 }

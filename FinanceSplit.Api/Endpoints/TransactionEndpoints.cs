@@ -18,14 +18,7 @@ internal static class TransactionEndpoints
                 DateOnly? month,
                 ITransactionService transactionService,
                 CancellationToken cancellationToken = default
-            ) =>
-            {
-                var transactions = await transactionService.GetTransactionsAsync(
-                    month,
-                    cancellationToken
-                );
-                return TypedResults.Ok(transactions);
-            }
+            ) => await transactionService.GetTransactionsAsync(month, cancellationToken)
         );
 
         group.MapPost(
@@ -96,7 +89,6 @@ internal static class TransactionEndpoints
             ) =>
             {
                 await transactionService.DeleteTransactionAsync(new(id), cancellationToken);
-
                 return Results.NoContent();
             }
         );
