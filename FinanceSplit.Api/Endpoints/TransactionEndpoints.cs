@@ -59,8 +59,49 @@ internal static class TransactionEndpoints
             }
         );
 
+        group.MapDelete(
+            "{id:guid}",
+            async (
+                Guid id,
+                ITransactionService transactionService,
+                CancellationToken cancellationToken = default
+            ) =>
+            {
+                await transactionService.DeleteTransactionAsync(new(id), cancellationToken);
+                return Results.NoContent();
+            }
+        );
+
+        group.MapRecurringTransactionEndpoints();
+
+        return group;
+    }
+
+    public static RouteGroupBuilder MapRecurringTransactionEndpoints(
+        this IEndpointRouteBuilder routes
+    )
+    {
+        var group = routes.MapGroup("recurring");
+
+        group.MapPost(
+            "",
+            async (
+                CreateRecurrenceCommand command,
+                ITransactionService transactionService,
+                CancellationToken cancellationToken = default
+            ) =>
+            {
+                var transaction = await transactionService.CreateRecurrenceAsync(
+                    command,
+                    cancellationToken
+                );
+
+                return transaction is null ? Results.NotFound() : TypedResults.Ok(transaction);
+            }
+        );
+
         group.MapPut(
-            "recurring/{recurrenceId:guid}",
+            "{recurrenceId:guid}",
             async (
                 Guid recurrenceId,
                 UpdateRecurrenceCommand command,
@@ -71,7 +112,28 @@ internal static class TransactionEndpoints
                 var transaction = await transactionService.UpdateRecurrenceAsync(
                     command with
                     {
-                        RecurrenceId = recurrenceId,
+                        Id = recurrenceId,
+                    },
+                    cancellationToken
+                );
+
+                return transaction is null ? Results.NotFound() : TypedResults.Ok(transaction);
+            }
+        );
+
+        group.MapPut(
+            "{id:guid}/replace",
+            async (
+                Guid id,
+                ReplaceRecurrenceCommand command,
+                ITransactionService transactionService,
+                CancellationToken cancellationToken = default
+            ) =>
+            {
+                var transaction = await transactionService.ReplaceRecurrenceAsync(
+                    command with
+                    {
+                        Id = id,
                     },
                     cancellationToken
                 );
@@ -88,7 +150,7 @@ internal static class TransactionEndpoints
                 CancellationToken cancellationToken = default
             ) =>
             {
-                await transactionService.DeleteTransactionAsync(new(id), cancellationToken);
+                await transactionService.DeleteRecurrenceAsync(new(id), cancellationToken);
                 return Results.NoContent();
             }
         );

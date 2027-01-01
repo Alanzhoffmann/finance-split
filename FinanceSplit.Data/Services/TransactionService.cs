@@ -46,27 +46,6 @@ internal class TransactionService(AppDbContext context, TimeProvider timeProvide
             Goal = goal,
         };
 
-        if (command.RecurrenceSetup is { } recurrenceSetup)
-        {
-            var newRecurrence = new Recurrence
-            {
-                Name = transaction.Name,
-                Month = transaction.Month,
-                Value = transaction.Value,
-                PaidBy = transaction.PaidBy,
-                SplitType = transaction.SplitType,
-                SharedWith = transaction.SharedWith,
-                Goal = transaction.Goal,
-                NumberOfRecurrences = recurrenceSetup.NumberOfRecurrences,
-                LastMonth = recurrenceSetup.LastMonth,
-                Type = recurrenceSetup.Type,
-            };
-
-            context.Recurrences.Add(newRecurrence);
-
-            transaction.UpdateRecurrence(newRecurrence);
-        }
-
         context.Transactions.Add(transaction);
 
         await context.SaveChangesAsync(cancellationToken);
@@ -124,10 +103,7 @@ internal class TransactionService(AppDbContext context, TimeProvider timeProvide
         CancellationToken cancellationToken = default
     )
     {
-        var recurrence = await context.Recurrences.FindAsync(
-            [command.RecurrenceId],
-            cancellationToken
-        );
+        var recurrence = await context.Recurrences.FindAsync([command.Id], cancellationToken);
 
         if (recurrence is null)
         {
@@ -187,6 +163,27 @@ internal class TransactionService(AppDbContext context, TimeProvider timeProvide
         await context.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task DeleteRecurrenceAsync(
+        DeleteRecurrenceCommand command,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var recurrenceToDelete = await context.Recurrences.FindAsync(
+            [command.Id],
+            cancellationToken
+        );
+
+        if (recurrenceToDelete is null)
+        {
+            // TODO figure out 404s here
+            return;
+        }
+
+        context.Remove(recurrenceToDelete);
+
+        await context.SaveChangesAsync(cancellationToken);
+    }
+
     private async Task<IReadOnlyList<TransactionDto>> GetTransactionsAsync(
         IEnumerable<DateOnly> months,
         CancellationToken cancellationToken = default
@@ -197,14 +194,7 @@ internal class TransactionService(AppDbContext context, TimeProvider timeProvide
         );
 
         var transactions = await context
-            .Transactions.IgnoreAutoIncludes()
-            .Include(t => t.PaidBy)
-                .ThenInclude(p => p.IncomeRecords)
-            .Include(t => t.SharedWith)
-                .ThenInclude(p => p.IncomeRecords)
-            .Include(t => t.Goal)
-            .Include(t => t.Recurrence)
-            .AsNoTrackingWithIdentityResolution()
+            .Transactions.AsNoTrackingWithIdentityResolution()
             .OrderBy(t => t.Name)
             .Where(t => normalizedMonths.Contains(t.Month))
             .ToListAsync(cancellationToken: cancellationToken);
@@ -213,8 +203,9 @@ internal class TransactionService(AppDbContext context, TimeProvider timeProvide
         var transactionIds = transactionList.Select(t => t.Id);
 
         var recurrences = await context
-            .Recurrences.Include(r => r.Transactions)
-            .Where(r => !r.Ended && !r.Transactions.Any(t => transactionIds.Contains(t.Id)))
+            .Recurrences.Where(r =>
+                !r.Ended && !r.Transactions.Any(t => transactionIds.Contains(t.Id))
+            )
             .ToListAsync(cancellationToken: cancellationToken);
 
         foreach (var month in months)
@@ -252,4 +243,14 @@ internal class TransactionService(AppDbContext context, TimeProvider timeProvide
             ? (paidByPerson, sharedWith)
             : throw new InvalidOperationException("Missing people in the database");
     }
+
+    public Task<TransactionDto?> CreateRecurrenceAsync(
+        CreateRecurrenceCommand command,
+        CancellationToken cancellationToken = default
+    ) => throw new NotImplementedException();
+
+    public Task<TransactionDto?> ReplaceRecurrenceAsync(
+        ReplaceRecurrenceCommand command,
+        CancellationToken cancellationToken = default
+    ) => throw new NotImplementedException();
 }

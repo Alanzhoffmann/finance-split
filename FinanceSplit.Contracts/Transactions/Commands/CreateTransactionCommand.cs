@@ -9,8 +9,7 @@ public record CreateTransactionCommand(
     Guid PaidByPersonId,
     SplitType SplitType,
     IReadOnlyCollection<Guid> SharedWithIds,
-    Guid? GoalId,
-    RecurrenceTransactionSetup? RecurrenceSetup = null
+    Guid? GoalId
 );
 
 public record RecurrenceTransactionSetup(

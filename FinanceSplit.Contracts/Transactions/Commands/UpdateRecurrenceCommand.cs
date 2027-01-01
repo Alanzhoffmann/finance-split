@@ -4,7 +4,7 @@ using FinanceSplit.Contracts.Transactions.Enums;
 namespace FinanceSplit.Contracts.Transactions.Commands;
 
 public record UpdateRecurrenceCommand(
-    [property: JsonIgnore] Guid RecurrenceId,
+    [property: JsonIgnore] Guid Id,
     string Name,
     DateOnly Month,
     decimal Value,

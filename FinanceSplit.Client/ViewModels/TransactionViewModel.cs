@@ -108,8 +108,7 @@ public partial class TransactionViewModel(
             PaidByPerson?.Id ?? throw new NullReferenceException("PaidByPerson is null"),
             SplitType,
             [.. SharedWith.Select(p => p.Id)],
-            Goal?.Id,
-            RecurrenceSetup: GetRecurrenceSetup()
+            Goal?.Id
         );
     }
 
