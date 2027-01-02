@@ -11,3 +11,16 @@ public record CreateTransactionCommand(
     IReadOnlyCollection<Guid> SharedWithIds,
     Guid? GoalId
 );
+
+public record RecurrenceTransactionSetup(
+    int? NumberOfRecurrences = null,
+    DateOnly? LastMonth = null
+)
+{
+    public RecurrenceType Type =>
+        NumberOfRecurrences is not null ? RecurrenceType.NumberOfTimes
+        : LastMonth is not null ? RecurrenceType.PeriodOfTime
+        : RecurrenceType.Forever;
+
+    public UpdateRecurrenceOption? UpdateRecurrence { get; init; }
+}

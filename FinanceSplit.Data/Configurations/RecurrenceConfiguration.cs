@@ -14,5 +14,12 @@ internal class RecurrenceConfiguration : IEntityTypeConfiguration<Recurrence>
             .HasMany(r => r.Transactions)
             .WithOne(t => t.Recurrence)
             .OnDelete(DeleteBehavior.ClientSetNull);
+
+        builder.HasOne(r => r.PaidBy).WithMany();
+
+        builder.HasMany(r => r.SharedWith).WithMany();
+
+        builder.Navigation(t => t.PaidBy).AutoInclude();
+        builder.Navigation(t => t.SharedWith).AutoInclude();
     }
 }

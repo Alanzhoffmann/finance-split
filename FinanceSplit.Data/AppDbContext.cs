@@ -10,6 +10,7 @@ internal class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(
     public DbSet<Transaction> Transactions => Set<Transaction>();
     public DbSet<MonthSummary> Summaries => Set<MonthSummary>();
     public DbSet<Goal> Goals => Set<Goal>();
+    public DbSet<Recurrence> Recurrences => Set<Recurrence>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

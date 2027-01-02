@@ -1,5 +1,6 @@
 ﻿using FinanceSplit.Contracts.Transactions.Commands;
 using FinanceSplit.Contracts.Transactions.DTOs;
+using FinanceSplit.Contracts.Transactions.Enums;
 using FinanceSplit.Contracts.Transactions.Services;
 using FinanceSplit.Domain.Entities;
 using FinanceSplit.Domain.Mappers;
@@ -34,7 +35,7 @@ internal class TransactionService(AppDbContext context, TimeProvider timeProvide
             ? await context.Goals.FindAsync([command.GoalId.Value], cancellationToken)
             : null;
 
-        var newTransaction = new Transaction
+        var transaction = new Transaction
         {
             Name = command.Name,
             Month = command.Month,
@@ -45,11 +46,11 @@ internal class TransactionService(AppDbContext context, TimeProvider timeProvide
             Goal = goal,
         };
 
-        context.Transactions.Add(newTransaction);
+        context.Transactions.Add(transaction);
 
         await context.SaveChangesAsync(cancellationToken);
 
-        return newTransaction.ToDto();
+        return transaction.ToDto();
     }
 
     public async Task<TransactionDto?> UpdateTransactionAsync(
@@ -97,6 +98,50 @@ internal class TransactionService(AppDbContext context, TimeProvider timeProvide
         return transaction.ToDto();
     }
 
+    public async Task<TransactionDto?> UpdateRecurrenceAsync(
+        UpdateRecurrenceCommand command,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var recurrence = await context.Recurrences.FindAsync([command.Id], cancellationToken);
+
+        if (recurrence is null)
+        {
+            return null;
+        }
+
+        if (command.RecurrenceSetup.UpdateRecurrence is UpdateRecurrenceOption.Future)
+        {
+            var (paidByPerson, sharedWith) = await GetPeopleForTransaction(
+                command.PaidByPersonId,
+                command.SharedWithIds,
+                cancellationToken
+            );
+
+            var newRecurrence = recurrence.ReplaceRecurrence(
+                command.Name,
+                command.Month,
+                command.Value,
+                command.SplitType,
+                paidByPerson,
+                sharedWith,
+                command.RecurrenceSetup.Type,
+                command.RecurrenceSetup.NumberOfRecurrences,
+                command.RecurrenceSetup.LastMonth
+            );
+
+            context.Recurrences.Add(newRecurrence);
+
+            return newRecurrence.ToDto();
+        }
+        else if (command.RecurrenceSetup.UpdateRecurrence is UpdateRecurrenceOption.All)
+        {
+            recurrence.Update(command.Name, command.Month, command.Value, command.SplitType);
+        }
+
+        return recurrence.ToDto();
+    }
+
     public async Task DeleteTransactionAsync(
         DeleteTransactionCommand command,
         CancellationToken cancellationToken = default
@@ -118,6 +163,27 @@ internal class TransactionService(AppDbContext context, TimeProvider timeProvide
         await context.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task DeleteRecurrenceAsync(
+        DeleteRecurrenceCommand command,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var recurrenceToDelete = await context.Recurrences.FindAsync(
+            [command.Id],
+            cancellationToken
+        );
+
+        if (recurrenceToDelete is null)
+        {
+            // TODO figure out 404s here
+            return;
+        }
+
+        context.Remove(recurrenceToDelete);
+
+        await context.SaveChangesAsync(cancellationToken);
+    }
+
     private async Task<IReadOnlyList<TransactionDto>> GetTransactionsAsync(
         IEnumerable<DateOnly> months,
         CancellationToken cancellationToken = default
@@ -128,18 +194,35 @@ internal class TransactionService(AppDbContext context, TimeProvider timeProvide
         );
 
         var transactions = await context
-            .Transactions.IgnoreAutoIncludes()
-            .Include(t => t.PaidBy)
-                .ThenInclude(p => p.IncomeRecords)
-            .Include(t => t.SharedWith)
-                .ThenInclude(p => p.IncomeRecords)
-            .Include(t => t.Goal)
-            .AsNoTrackingWithIdentityResolution()
+            .Transactions.AsNoTrackingWithIdentityResolution()
             .OrderBy(t => t.Name)
             .Where(t => normalizedMonths.Contains(t.Month))
             .ToListAsync(cancellationToken: cancellationToken);
 
-        return [.. transactions.Select(t => t.ToDto())];
+        List<TransactionDto> transactionList = [.. transactions.Select(t => t.ToDto())];
+        var transactionIds = transactionList.Select(t => t.Id);
+
+        var recurrences = await context
+            .Recurrences.Where(r =>
+                !r.Ended && !r.Transactions.Any(t => transactionIds.Contains(t.Id))
+            )
+            .ToListAsync(cancellationToken: cancellationToken);
+
+        foreach (var month in months)
+        {
+            foreach (var recurrence in recurrences)
+            {
+                var recurringTransactionForMonth = recurrence.GetTransactionForMonth(month);
+                if (recurringTransactionForMonth is null)
+                {
+                    continue;
+                }
+
+                transactionList.Add(recurringTransactionForMonth.ToDto());
+            }
+        }
+
+        return transactionList;
     }
 
     private async Task<(Person PaidByPerson, List<Person> SharedWith)> GetPeopleForTransaction(
@@ -160,4 +243,14 @@ internal class TransactionService(AppDbContext context, TimeProvider timeProvide
             ? (paidByPerson, sharedWith)
             : throw new InvalidOperationException("Missing people in the database");
     }
+
+    public Task<TransactionDto?> CreateRecurrenceAsync(
+        CreateRecurrenceCommand command,
+        CancellationToken cancellationToken = default
+    ) => throw new NotImplementedException();
+
+    public Task<TransactionDto?> ReplaceRecurrenceAsync(
+        ReplaceRecurrenceCommand command,
+        CancellationToken cancellationToken = default
+    ) => throw new NotImplementedException();
 }
