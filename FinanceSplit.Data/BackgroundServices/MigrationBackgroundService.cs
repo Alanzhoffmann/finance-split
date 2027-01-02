@@ -1,13 +1,12 @@
 ﻿using FinanceSplit.Data.Internal;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace FinanceSplit.Data.BackgroundServices;
 
 internal partial class MigrationBackgroundService(
-    IServiceScopeFactory scopeFactory,
+    IDbContextFactory<AppDbContext> contextFactory,
     ILogger<MigrationBackgroundService> logger,
     MigrationState migrationState
 ) : BackgroundService
@@ -18,8 +17,7 @@ internal partial class MigrationBackgroundService(
         {
             LogWaitingForMigrations();
 
-            await using var scope = scopeFactory.CreateAsyncScope();
-            var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            using var dbContext = await contextFactory.CreateDbContextAsync(stoppingToken);
 
             var dbPath = dbContext
                 .Database.GetConnectionString()
@@ -45,14 +43,14 @@ internal partial class MigrationBackgroundService(
         Level = LogLevel.Information,
         Message = "Waiting for database migrations to complete..."
     )]
-    public partial void LogWaitingForMigrations();
+    partial void LogWaitingForMigrations();
 
     [LoggerMessage(
         Level = LogLevel.Information,
         Message = "Database migrations completed successfully."
     )]
-    public partial void LogMigrationsCompleted();
+    partial void LogMigrationsCompleted();
 
     [LoggerMessage(Level = LogLevel.Critical, Message = "Failed to apply database migrations.")]
-    public partial void LogMigrationError(Exception ex);
+    partial void LogMigrationError(Exception ex);
 }

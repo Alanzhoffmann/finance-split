@@ -18,7 +18,7 @@ public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddDatabase(this IServiceCollection services)
     {
-        services.AddDbContext<AppDbContext>(
+        services.AddDbContextFactory<AppDbContext>(
             (sp, options) =>
             {
                 var configuration = sp.GetRequiredService<IConfiguration>();
@@ -28,6 +28,8 @@ public static class ServiceCollectionExtensions
                 options.AddInterceptors(sp.GetRequiredService<CalculatorInterceptor>());
             }
         );
+
+        services.AddSingleton<CoalescingWorkQueue<CalculatorKey>>();
 
         services.AddTransient<CalculatorInterceptor>();
 
@@ -42,8 +44,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IFileImportService, FileImportService>();
         services.AddScoped<IGoalService, GoalService>();
 
-        services.AddSingleton<CalculatorBackgroundService>();
-        services.AddHostedService(sp => sp.GetRequiredService<CalculatorBackgroundService>());
+        services.AddHostedService<CalculatorBackgroundService>();
 
         return services;
     }

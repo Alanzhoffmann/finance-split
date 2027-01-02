@@ -10,52 +10,39 @@ namespace FinanceSplit.Data.BackgroundServices;
 
 internal partial class CalculatorBackgroundService(
     IServiceScopeFactory scopeFactory,
+    IDbContextFactory<AppDbContext> contextFactory,
+    CoalescingWorkQueue<CalculatorKey> queue,
     ILogger<CalculatorBackgroundService> logger
 ) : BackgroundService
 {
-    public CoalescingWorkQueue<CalculatorKey> Queue { get; } = new();
-
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         LogStarting();
         stoppingToken.Register(LogStopping);
 
-        await foreach (CalculatorKey key in Queue.ReadAllAsync(stoppingToken))
+        await foreach (CalculatorKey key in queue.ReadAllAsync(stoppingToken))
         {
             try
             {
-                await using var scope = scopeFactory.CreateAsyncScope();
                 switch (key)
                 {
                     case IncomeRecordChanged incomeRecordChanged:
-                        await CalculateIncomeRecordChangedAsync(
-                            scope.ServiceProvider,
-                            incomeRecordChanged,
-                            stoppingToken
-                        );
+                        await CalculateIncomeRecordChangedAsync(incomeRecordChanged, stoppingToken);
                         break;
                     case IncomeRecordDeleted incomeRecordDeleted:
-                        await CalculateIncomeRecordDeletedAsync(
-                            scope.ServiceProvider,
-                            incomeRecordDeleted,
-                            stoppingToken
-                        );
+                        await CalculateIncomeRecordDeletedAsync(incomeRecordDeleted, stoppingToken);
                         break;
                     case TransactionChanged transactionChanged:
                         CalculateTransactionChanged(transactionChanged);
                         break;
                     case CalculateSummary calculateSummary:
-                        await RunCalculateSummaryAsync(
-                            scope.ServiceProvider,
-                            calculateSummary,
-                            stoppingToken
-                        );
+                        await RunCalculateSummaryAsync(calculateSummary, stoppingToken);
                         break;
                 }
             }
             finally
             {
-                Queue.MarkProcessed(key);
+                queue.MarkProcessed(key);
             }
         }
     }
@@ -72,29 +59,25 @@ internal partial class CalculatorBackgroundService(
     }
 
     private async Task CalculateIncomeRecordChangedAsync(
-        IServiceProvider serviceProvider,
         IncomeRecordChanged incomeRecordChanged,
         CancellationToken cancellationToken = default
     )
     {
         LogCalculatingSummaryForIncomeRecordChanged(incomeRecordChanged);
 
-        await EnqueueMonthsSinceAsync(
-            incomeRecordChanged.Month,
-            serviceProvider.GetRequiredService<AppDbContext>(),
-            cancellationToken
-        );
+        using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+
+        await EnqueueMonthsSinceAsync(incomeRecordChanged.Month, context, cancellationToken);
     }
 
     private async Task CalculateIncomeRecordDeletedAsync(
-        IServiceProvider serviceProvider,
         IncomeRecordDeleted incomeRecordDeleted,
         CancellationToken cancellationToken = default
     )
     {
         LogCalculatingSummaryForIncomeRecordDeleted(incomeRecordDeleted);
 
-        var context = serviceProvider.GetRequiredService<AppDbContext>();
+        using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
 
         // Get all months since previous income, all can be affected
         DateOnly previousIncomeMonth = await context
@@ -119,19 +102,20 @@ internal partial class CalculatorBackgroundService(
     {
         LogCalculatingSummaryForTransactionChanged(transactionChanged);
 
-        Queue.TryEnqueue(new CalculateSummary(transactionChanged.Month));
+        queue.TryEnqueue(new CalculateSummary(transactionChanged.Month));
     }
 
     private async Task RunCalculateSummaryAsync(
-        IServiceProvider serviceProvider,
         CalculateSummary calculateSummary,
         CancellationToken cancellationToken = default
     )
     {
         LogCalculatingSummary(calculateSummary.Month);
 
-        var context = serviceProvider.GetRequiredService<AppDbContext>();
-        var transactionService = serviceProvider.GetRequiredService<ITransactionService>();
+        await using var scope = scopeFactory.CreateAsyncScope();
+
+        var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var transactionService = scope.ServiceProvider.GetRequiredService<ITransactionService>();
 
         var summary = await context
             .Summaries.AsSingleQuery()
@@ -171,7 +155,7 @@ internal partial class CalculatorBackgroundService(
 
         foreach (var month in GetAllMonthsBetween(since, lastSummaryMonth))
         {
-            Queue.TryEnqueue(new CalculateSummary(month));
+            queue.TryEnqueue(new CalculateSummary(month));
         }
     }
 

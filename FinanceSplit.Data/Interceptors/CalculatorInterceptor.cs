@@ -1,4 +1,5 @@
 ﻿using FinanceSplit.Data.BackgroundServices;
+using FinanceSplit.Data.Internal;
 using FinanceSplit.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
@@ -6,9 +7,8 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace FinanceSplit.Data.Interceptors;
 
-internal partial class CalculatorInterceptor(
-    CalculatorBackgroundService calculatorBackgroundService
-) : SaveChangesInterceptor
+internal partial class CalculatorInterceptor(CoalescingWorkQueue<CalculatorKey> queue)
+    : SaveChangesInterceptor
 {
     private readonly AsyncLocal<HashSet<CalculatorKey>?> _calculatorEvents = new();
 
@@ -44,7 +44,7 @@ internal partial class CalculatorInterceptor(
 
         if (calculatorEvents is { Count: > 0 })
         {
-            calculatorBackgroundService.Queue.TryEnqueue(calculatorEvents);
+            queue.TryEnqueue(calculatorEvents);
         }
 
         return base.SavedChangesAsync(eventData, result, cancellationToken);
