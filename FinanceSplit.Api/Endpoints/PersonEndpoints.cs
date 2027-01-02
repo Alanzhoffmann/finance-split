@@ -10,7 +10,7 @@ internal static class PersonEndpoints
 {
     public static RouteGroupBuilder MapPersonEndpoints(this IEndpointRouteBuilder routes)
     {
-        var group = routes.MapGroup("api/person").WithTags("Person");
+        var group = routes.MapGroup("person").WithTags("Person");
 
         group.MapGet(
             "",
@@ -85,7 +85,7 @@ internal static class PersonEndpoints
         group.MapPost(
             "",
             async (
-                Guid PersonId,
+                Guid personId,
                 CreateIncomeRecordCommand command,
                 IPersonService service,
                 CancellationToken cancellationToken
@@ -94,7 +94,7 @@ internal static class PersonEndpoints
                 var income = await service.CreateIncomeRecordAsync(
                     command with
                     {
-                        PersonId = PersonId,
+                        PersonId = personId,
                     },
                     cancellationToken
                 );
@@ -106,8 +106,8 @@ internal static class PersonEndpoints
         group.MapPut(
             "{id:guid}",
             async (
-                Guid Id,
-                Guid PersonId,
+                Guid id,
+                Guid personId,
                 UpdateIncomeRecordCommand command,
                 IPersonService service,
                 CancellationToken cancellationToken
@@ -116,8 +116,8 @@ internal static class PersonEndpoints
                 var income = await service.UpdateIncomeRecordAsync(
                     command with
                     {
-                        Id = Id,
-                        PersonId = PersonId,
+                        Id = id,
+                        PersonId = personId,
                     },
                     cancellationToken
                 );
@@ -129,13 +129,13 @@ internal static class PersonEndpoints
         group.MapDelete(
             "{id:guid}",
             async (
-                Guid Id,
-                Guid PersonId,
+                Guid id,
+                Guid personId,
                 IPersonService service,
                 CancellationToken cancellationToken
             ) =>
             {
-                await service.DeleteIncomeRecordAsync(new(Id, PersonId), cancellationToken);
+                await service.DeleteIncomeRecordAsync(new(id, personId), cancellationToken);
                 return Results.NoContent();
             }
         );

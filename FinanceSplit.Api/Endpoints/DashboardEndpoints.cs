@@ -10,7 +10,7 @@ internal static class DashboardEndpoints
 {
     public static RouteGroupBuilder MapDashboardEndpoints(this IEndpointRouteBuilder routes)
     {
-        var group = routes.MapGroup("api/dashboard").WithTags("Dashboard");
+        var group = routes.MapGroup("dashboard").WithTags("Dashboard");
 
         group.MapGet(
             "",

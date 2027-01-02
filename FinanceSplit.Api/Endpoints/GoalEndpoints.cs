@@ -10,7 +10,7 @@ internal static class GoalEndpoints
 {
     public static RouteGroupBuilder MapGoalEndpoints(this IEndpointRouteBuilder routes)
     {
-        var group = routes.MapGroup("api/goals").WithTags("Goals");
+        var group = routes.MapGroup("goals").WithTags("Goals");
 
         group.MapGet(
             "",

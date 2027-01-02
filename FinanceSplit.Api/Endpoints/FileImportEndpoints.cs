@@ -18,7 +18,7 @@ internal static class FileImportEndpoints
 
     public static RouteGroupBuilder MapFileImportEndpoints(this IEndpointRouteBuilder routes)
     {
-        var group = routes.MapGroup("api/file").WithTags("File").DisableAntiforgery();
+        var group = routes.MapGroup("file").WithTags("File").DisableAntiforgery();
 
         group.MapGet(
             "export/download",

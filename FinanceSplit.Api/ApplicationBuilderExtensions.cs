@@ -21,10 +21,12 @@ public static class ApplicationBuilderExtensions
 
     public static void MapApiEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapPersonEndpoints();
-        endpoints.MapTransactionEndpoints();
-        endpoints.MapDashboardEndpoints();
-        endpoints.MapFileImportEndpoints();
-        endpoints.MapGoalEndpoints();
+        var apiGroup = endpoints.MapGroup("api");
+
+        apiGroup.MapPersonEndpoints();
+        apiGroup.MapTransactionEndpoints();
+        apiGroup.MapDashboardEndpoints();
+        apiGroup.MapFileImportEndpoints();
+        apiGroup.MapGoalEndpoints();
     }
 }

@@ -10,7 +10,7 @@ internal static class TransactionEndpoints
 {
     public static RouteGroupBuilder MapTransactionEndpoints(this IEndpointRouteBuilder routes)
     {
-        var group = routes.MapGroup("api/transaction").WithTags("Transactions");
+        var group = routes.MapGroup("transaction").WithTags("Transactions");
 
         group.MapGet(
             "",
