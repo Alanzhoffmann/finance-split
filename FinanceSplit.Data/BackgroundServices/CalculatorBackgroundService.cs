@@ -36,11 +36,7 @@ internal partial class CalculatorBackgroundService(
                         CalculateTransactionChanged(transactionChanged);
                         break;
                     case RecurrenceChanged recurrenceChanged:
-                        await CalculateRecurrenceChangedAsync(
-                            scope.ServiceProvider,
-                            recurrenceChanged,
-                            stoppingToken
-                        );
+                        await CalculateRecurrenceChangedAsync(recurrenceChanged, stoppingToken);
                         break;
                     case CalculateSummary calculateSummary:
                         await RunCalculateSummaryAsync(calculateSummary, stoppingToken);
@@ -113,18 +109,15 @@ internal partial class CalculatorBackgroundService(
     }
 
     private async Task CalculateRecurrenceChangedAsync(
-        IServiceProvider serviceProvider,
         RecurrenceChanged recurrenceChanged,
         CancellationToken cancellationToken = default
     )
     {
         LogCalculatingSummaryForRecurrenceChanged(recurrenceChanged);
 
-        await EnqueueMonthsSinceAsync(
-            recurrenceChanged.Month,
-            serviceProvider.GetRequiredService<AppDbContext>(),
-            cancellationToken
-        );
+        using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+
+        await EnqueueMonthsSinceAsync(recurrenceChanged.Month, context, cancellationToken);
     }
 
     private async Task RunCalculateSummaryAsync(
